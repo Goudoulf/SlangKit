@@ -6,6 +6,7 @@
 #include "SlangKitExport.h"
 
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -56,6 +57,13 @@ enum class ScalarType
   UInt32,
 };
 
+enum class Stage : uint32_t
+{
+  Vertex   = 1,
+  Fragment = 2,
+  Compute  = 4,
+};
+
 struct UserAttribute
 {
   std::string              name;
@@ -71,7 +79,9 @@ struct UniformField
   ScalarType                 scalar = ScalarType::Unknown;
   uint32_t                   width  = 0;
   uint32_t                   runs   = 0;
+  uint64_t                   count  = 1;
   uint64_t                   stride = 0;
+  bool                       columnMajor = false;
   std::vector<UserAttribute> attributes;
 };
 
@@ -82,9 +92,21 @@ struct ReflectedBinding
   uint32_t    binding = 0;
   BindingKind kind    = BindingKind::Other;
   bool        used    = true;
+  uint32_t    stages  = 0;
   uint64_t    sizeBytes = 0;
   TextureDimension viewDimension = TextureDimension::None;
+  ScalarType       sampleType    = ScalarType::Unknown;
+  bool             multisampled  = false;
   std::vector<UniformField> fields;
+  std::vector<UserAttribute> attributes;
+};
+
+struct ReflectedConstant
+{
+  std::string name;
+  uint32_t    id     = 0;
+  ScalarType  scalar = ScalarType::Unknown;
+  bool        isBool = false;
 };
 
 struct Artifact
@@ -94,6 +116,7 @@ struct Artifact
   std::string                   wgsl;
   std::vector<uint32_t>         spirv;
   std::vector<ReflectedBinding> bindings;
+  std::vector<ReflectedConstant> constants;
   std::string                   diagnostics;
   bool fromCache = false;
 
@@ -113,6 +136,8 @@ struct CompileOptions
   std::vector<std::pair<std::string, std::string>> specializations;
 
   std::vector<std::string> modules;
+
+  std::map<std::string, std::string> moduleSources;
 
   std::string label;
 };
