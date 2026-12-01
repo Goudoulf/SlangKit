@@ -466,6 +466,7 @@ void testOverrides(slangkit::Compiler& compiler)
   using slangkit::BindingKind;
   const char* stripes = R"(
 module test_stripes;
+import slangkit_core;
 import slangkit_shading;
 public struct StripedMaterial : IMaterial {
   public float4 stripeColor;
@@ -480,7 +481,7 @@ public struct StripedMaterial : IMaterial {
 public struct ToonLighting : ILightingModel {
   public float3 direct(MaterialSample m, SurfaceSample s, LightSample l) {
     float n = max(dot(s.normal, l.direction), 0.f);
-    return m.baseColor * l.radiance * (n > 0.5f ? 1.f : 0.3f);
+    return m.baseColor / PI * l.irradiance * (n > 0.5f ? 1.f : 0.3f);
   }
   public float3 ambient(MaterialSample m, SurfaceSample s, float3 a) { return m.baseColor * a; }
   public float3 resolve(float3 r, MaterialSample m) { return saturate(r); }

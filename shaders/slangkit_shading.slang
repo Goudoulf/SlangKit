@@ -5,7 +5,7 @@ module slangkit_shading;
 import slangkit_core;
 __exported import slangkit_attributes;
 
-public static const int kShadingInterfaceVersion = 2;
+public static const int kShadingInterfaceVersion = 3;
 
 public struct HostMaterial
 {
@@ -59,8 +59,8 @@ public struct MaterialSample
 
 public struct LightSample
 {
-    public float3 direction = float3(0.f, 0.f, 1.f);
-    public float3 radiance  = float3(1.f);
+    public float3 direction  = float3(0.f, 0.f, 1.f);
+    public float3 irradiance = float3(PI);
 };
 
 public interface IMaterial
@@ -159,7 +159,7 @@ public struct PhongLighting : ILightingModel
         float  df = max(dot(s.normal, light.direction), 0.f);
         float3 r  = reflect(-light.direction, s.normal);
         float  sf = pow(max(dot(s.viewDir, r), 0.f), m.specularPower);
-        return (df * m.baseColor + sf * m.specularColor) * light.radiance;
+        return (df * m.baseColor + sf * m.specularColor) * light.irradiance / PI;
     }
     public float3 ambient(MaterialSample m, SurfaceSample s, float3 ambientRadiance)
     {
@@ -175,7 +175,7 @@ public struct LambertLighting : ILightingModel
 {
     public float3 direct(MaterialSample m, SurfaceSample s, LightSample light)
     {
-        return m.baseColor * light.radiance * max(dot(s.normal, light.direction), 0.f);
+        return m.baseColor / PI * light.irradiance * max(dot(s.normal, light.direction), 0.f);
     }
     public float3 ambient(MaterialSample m, SurfaceSample s, float3 ambientRadiance)
     {
@@ -227,7 +227,7 @@ public struct CookTorranceLighting : ILightingModel
         float3 specular = (D * G * F) / (4.f * NdotV * NdotL + 1e-4f);
         float3 kD       = (float3(1.f) - F) * (1.f - m.metallic);
         float3 diffuse  = kD * m.baseColor / PI;
-        return (diffuse + specular) * light.radiance * NdotL;
+        return (diffuse + specular) * light.irradiance * NdotL;
     }
     public float3 ambient(MaterialSample m, SurfaceSample s, float3 ambientRadiance)
     {

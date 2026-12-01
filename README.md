@@ -67,6 +67,11 @@ them to a directory for editors and other tools.
 | `slangkit_attributes` | `[Range]` and `[Label]`, which reach the parameter schema without changing the shader |
 | `slangkit_core` | `PI`, Reinhard tone mapping and gamma helpers |
 
+A light reaches a lighting model as `LightSample.irradiance`, the
+irradiance in W/m² on a surface facing it. A lighting model multiplies it by
+a BRDF, so a Lambertian model divides it by π, as `LambertLighting` does;
+`PI` comes from `slangkit_core`.
+
 Each interface module exports a version constant (`kShadingInterfaceVersion`,
 `kHooksInterfaceVersion`, `kSurfaceInterfaceVersion`, `kVolumeInterfaceVersion`).
 

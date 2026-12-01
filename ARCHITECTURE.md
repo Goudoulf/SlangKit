@@ -91,7 +91,7 @@ Renderers own complete programs, entry points and any precompiled artifacts.
 
 | Module | Responsibility | Version constant |
 | --- | --- | --- |
-| `slangkit_shading` | Samples, five stage interfaces, `Shading<M,L,N,O,V>` and default implementations | `kShadingInterfaceVersion = 2` |
+| `slangkit_shading` | Samples, five stage interfaces, `Shading<M,L,N,O,V>` and default implementations | `kShadingInterfaceVersion = 3` |
 | `slangkit_hooks` | `IShaderHooks`, `VertexContext`, `FragmentContext`, `DefaultHooks` and `HookBlock<H>` | `kHooksInterfaceVersion = 1` |
 | `slangkit_surface` | `ISurfaceSource` and the shared vertex and fragment shading sequence | `kSurfaceInterfaceVersion = 1` |
 | `slangkit_volume` | Volume sampler, transfer function, macrocell and hook interfaces, the single volume ray march and macrocell classification | `kVolumeInterfaceVersion = 1` |
@@ -107,6 +107,13 @@ The stage interfaces replace complete operations:
 | `INormalModifier` | Produce the surface normal used for shading | `GeometricNormal` |
 | `ISurfaceOutput` | Determine coverage, depth and final color | `StandardOutput` |
 | `IVertexModifier` | Modify a vertex before projection | `IdentityVertex` |
+
+`LightSample.irradiance` is the irradiance a light delivers to a surface
+facing it, in W/m², as in ANARI and glTF. The lighting models divide diffuse
+reflection by π, so an irradiance of π makes a white Lambertian surface
+white. VTK's light intensity follows its Phong convention, where an
+intensity of 1 does that, so VTK multiplies it by π, as its ANARI light node
+does.
 
 `IShaderHooks` supplies smaller insertion points with no-op defaults.
 `vertex()` and `position()` run in the vertex stage; `clip()`, `color()`,
