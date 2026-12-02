@@ -93,7 +93,8 @@ set(_SLANG_FILES
   "${_SHADER_DIR}/slangkit_shading.slang"
   "${_SHADER_DIR}/slangkit_hooks.slang"
   "${_SHADER_DIR}/slangkit_surface.slang"
-  "${_SHADER_DIR}/slangkit_volume.slang")
+  "${_SHADER_DIR}/slangkit_volume.slang"
+  "${_SHADER_DIR}/slangkit_intersect.slang")
 
 add_custom_command(
   OUTPUT  "${_SOURCES_HDR}"

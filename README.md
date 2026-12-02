@@ -64,6 +64,7 @@ them to a directory for editors and other tools.
 | `slangkit_hooks` | `IShaderHooks` (`vertex`, `position`, `clip`, `color`, `normal`, `lit`, `output`, each a no-op unless overridden), `VertexContext`, `FragmentContext`, `DefaultHooks`, `HookBlock<H>` |
 | `slangkit_surface` | `ISurfaceSource` and the shading sequence both renderers share: `shadeVertex()`, `shadeSurface()` |
 | `slangkit_volume` | `IVolumeSampler`, `ITransferFunction`, `IMacrocells`, `IVolumeHooks` and `marchVolume()`, a single volume ray march with every blend mode, empty-space skipping and intensity projection pruning; plus ray setup, opacity correction, VTK's volume lighting and `classifyCell()` for macrocell classification |
+| `slangkit_intersect` | `Ray`, `Hit`, `pixelToNdc()` and `unprojectRay()`, which builds a ray through a pixel from the near to the far plane; closest-hit `intersectSphere()`, `intersectCone()`, `intersectDisc()`, `intersectCappedCone()` and `intersectCurveSegment()` for ray-cast spheres, cylinders, cones and tubes |
 | `slangkit_attributes` | `[Range]` and `[Label]`, which reach the parameter schema without changing the shader |
 | `slangkit_core` | `PI`, Reinhard tone mapping and gamma helpers |
 
@@ -73,7 +74,14 @@ a BRDF, so a Lambertian model divides it by π, as `LambertLighting` does;
 `PI` comes from `slangkit_core`.
 
 Each interface module exports a version constant (`kShadingInterfaceVersion`,
-`kHooksInterfaceVersion`, `kSurfaceInterfaceVersion`, `kVolumeInterfaceVersion`).
+`kHooksInterfaceVersion`, `kSurfaceInterfaceVersion`, `kVolumeInterfaceVersion`,
+`kIntersectInterfaceVersion`).
+
+The intersection functions take a ray with a unit direction and keep the
+closest hit: each one updates `Hit` only when it finds a hit nearer than both
+`Hit.t` and `Ray.tMax`, and returns whether it did. `unprojectRay()` expects
+WebGPU's clip space, with depth from 0 at the near plane to 1 at the far
+plane.
 
 ## Build and try it
 

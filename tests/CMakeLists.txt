@@ -35,7 +35,10 @@ if(TARGET skc)
     --no-tint)
   skc_test(Volume 0 "" ${_data}/volume_host.slang -e fragmentMain -e fragmentPlain -e classify
     --no-tint)
+  skc_test(Intersect 0 "" ${_data}/intersect_host.slang -e castRays -e impostor --no-tint)
   if(SLANGKIT_TINT_EXECUTABLE)
+    skc_test(IntersectWithTint 0 ""
+      ${_data}/intersect_host.slang -e castRays -e impostor --tint ${SLANGKIT_TINT_EXECUTABLE})
     skc_test(VolumeWithTint 0 ""
       ${_data}/volume_host.slang -e fragmentMain -e fragmentPlain -e classify
       --tint ${SLANGKIT_TINT_EXECUTABLE})
