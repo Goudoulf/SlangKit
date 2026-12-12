@@ -92,8 +92,8 @@ Renderers own complete programs, entry points and any precompiled artifacts.
 | Module | Responsibility | Version constant |
 | --- | --- | --- |
 | `slangkit_shading` | Samples, five stage interfaces, `Shading<M,L,N,O,V>` and default implementations | `kShadingInterfaceVersion = 3` |
-| `slangkit_hooks` | `IShaderHooks`, `VertexContext`, `FragmentContext`, `DefaultHooks` and `HookBlock<H>` | `kHooksInterfaceVersion = 1` |
-| `slangkit_surface` | `ISurfaceSource` and the shared vertex and fragment shading sequence | `kSurfaceInterfaceVersion = 1` |
+| `slangkit_hooks` | `IShaderHooks`, `VertexContext`, `FragmentContext`, `ShadowContext`, `DefaultHooks` and `HookBlock<H>` | `kHooksInterfaceVersion = 2` |
+| `slangkit_surface` | `ISurfaceSource` and the shared vertex and fragment shading sequence | `kSurfaceInterfaceVersion = 2` |
 | `slangkit_volume` | Volume sampler, transfer function, macrocell and hook interfaces, `IVolumeShaderHooks` for user modules, the single volume ray march and macrocell classification | `kVolumeInterfaceVersion = 3` |
 | `slangkit_intersect` | Rays from clip space and closest-hit intersection of spheres, cones, discs, capped cones and curve segments | `kIntersectInterfaceVersion = 1` |
 | `slangkit_attributes` | `[Range]` and `[Label]` metadata for reflected fields | — |
@@ -118,7 +118,9 @@ does.
 
 `IShaderHooks` supplies smaller insertion points with no-op defaults.
 `vertex()` and `position()` run in the vertex stage; `clip()`, `color()`,
-`normal()`, `lit()` and `output()` run in the fragment stage. A user type
+`normal()`, `shadow()`, `lit()` and `output()` run in the fragment stage.
+`shadow()` runs once per light, on the visibility that
+`ISurfaceSource::shadow()` returned for it. A user type
 implements only the hooks it needs.
 
 A program declares global `type_param` parameters for the interfaces it

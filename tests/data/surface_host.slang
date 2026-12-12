@@ -51,6 +51,13 @@ struct HostSource : ISurfaceSource
         l.direction = normalize(scene.lightDirection.xyz);
         return l;
     }
+    override ShadowContext shadow(uint i, SurfaceSample s, LightSample light)
+    {
+        ShadowContext c = shadowContext(i, s, light);
+        c.mapped     = true;
+        c.visibility = scene.lightDirection.w;
+        return c;
+    }
     float3 ambientRadiance(SurfaceSample s) { return float3(0.1f); }
 };
 

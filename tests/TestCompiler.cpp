@@ -55,6 +55,13 @@ public struct Fade : IShaderHooks {
   float amount;
   public override void lit(inout FragmentContext f) { f.color.rgb *= amount; }
 };
+public struct Dapple : IShaderHooks {
+  float floor;
+  public override void shadow(inout ShadowContext s) {
+    if (s.mapped)
+      s.visibility = max(s.visibility * 0.4375f, floor);
+  }
+};
 public struct Tint : IMaterial {
   float3 tint;
   public MaterialSample evaluate(SurfaceSample s) {
@@ -684,6 +691,17 @@ void testHostHooks(slangkit::Compiler& compiler)
     "the host offers the shader hooks; their block follows the shading block");
   if (!a)
     std::printf("%s", a.diagnostics.c_str());
+
+  slangkit::CompileOptions shadowed;
+  shadowed.modules         = { kHostOverrides };
+  shadowed.specializations = { { "IShaderHooks", "Dapple" } };
+  slangkit::Artifact d     = compiler.compileProgram(host, shadowed);
+  const auto*        k     = byName(d, "hookBlock");
+  check(d && k && field(k, "hooks.floor") && d.wgsl.find("0.4375") != std::string::npos &&
+      a.wgsl.find("0.4375") == std::string::npos,
+    "shadeSurface() calls the shadow() hook on the visibility of each light");
+  if (!d)
+    std::printf("%s", d.diagnostics.c_str());
 }
 
 void testLibrarySources()
