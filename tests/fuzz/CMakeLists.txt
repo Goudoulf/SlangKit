@@ -1,7 +1,7 @@
 # Copyright 2026 Sankhesh Jhaveri
 # SPDX-License-Identifier: BSD-3-Clause
 
-set(SLANGKIT_FUZZ_SECONDS 30 CACHE STRING "How long each fuzzer runs as a test")
+set(SLANGKIT_FUZZ_SECONDS 30 CACHE STRING "How long each fuzzer runs as a test; 0 only replays the corpus")
 
 function(slangkit_fuzzer name)
   add_executable(${name} ${name}.cpp)
@@ -13,8 +13,13 @@ function(slangkit_fuzzer name)
   if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/corpus/${name}")
     list(APPEND _corpus "${CMAKE_CURRENT_SOURCE_DIR}/corpus/${name}")
   endif()
+  if(SLANGKIT_FUZZ_SECONDS GREATER 0)
+    set(_run -max_total_time=${SLANGKIT_FUZZ_SECONDS})
+  else()
+    set(_run -runs=0)
+  endif()
   add_test(NAME SlangKit.Fuzz.${name}
-    COMMAND ${name} -max_total_time=${SLANGKIT_FUZZ_SECONDS} -max_len=4096 ${_corpus})
+    COMMAND ${name} ${_run} -max_len=4096 ${_corpus})
 endfunction()
 
 slangkit_fuzzer(FuzzReproducer)

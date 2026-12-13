@@ -32,7 +32,11 @@ jobs:
       - name: Format with the clang-format version VTK uses
         run: git ls-files '*.h' '*.cpp' | xargs pipx run clang-format==18.1.8 -i
       - name: Fail on any difference
-        run: git diff --exit-code
+        run: |
+          if ! git diff --exit-code; then
+            echo "::error::Formatting differs from clang-format 18.1.8. Apply the diff above with git apply, or run: git ls-files '*.h' '*.cpp' | xargs pipx run clang-format==18.1.8 -i"
+            exit 1
+          fi
 
   actionlint:
     name: actionlint
@@ -55,11 +59,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Only the checks that find bugs fail the job; the rest are advice in the log.
       - name: Configure with clang-tidy run on every source
         run: |
           clang-tidy --version
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-            "-DCMAKE_CXX_CLANG_TIDY=clang-tidy;--warnings-as-errors=*"
+            "-DCMAKE_CXX_CLANG_TIDY=clang-tidy;--warnings-as-errors=bugprone-*,clang-analyzer-*"
       - name: Build
         run: cmake --build build --parallel
 
@@ -213,11 +218,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A pull request replays the corpus, so a bug the fuzzer has yet to find cannot fail a change
+      # that has nothing to do with it. A push to main fuzzes each reader for a minute.
       - name: Configure
+        env:
+          FUZZ_SECONDS: ${{ github.event_name == 'pull_request' && '0' || '60' }}
         run: >-
           cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
-          -DSLANGKIT_BUILD_FUZZERS=ON -DSLANGKIT_FUZZ_SECONDS=60
+          -DSLANGKIT_BUILD_FUZZERS=ON "-DSLANGKIT_FUZZ_SECONDS=$FUZZ_SECONDS"
       - name: Build
         run: cmake --build build --parallel
-      - name: Fuzz each reader for a minute
+      - name: Fuzz the readers
         run: ctest --test-dir build -R Fuzz --output-on-failure

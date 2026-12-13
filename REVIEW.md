@@ -25,7 +25,8 @@ instructions; this page lists what a review should catch.
   module's `k*InterfaceVersion`. Adding a method with a default
   implementation does not.
 - Removed or renamed API, `skc` options, environment variables, schema fields
-  and installed files need a line in `CHANGELOG.md`.
+  and installed files need a line in `CHANGELOG.md`. If the author left it
+  out, say what the line should be; a maintainer can add it.
 - No public header may include `slang.h` or expose a Slang type. Slang stays
   behind the pImpl and is linked privately.
 - New public symbols need `SLANGKIT_EXPORT`. Nothing else should be exported.
@@ -70,6 +71,13 @@ instructions; this page lists what a review should catch.
   dynamic loading in the library itself.
 - Workflow changes pin actions by commit, set `persist-credentials: false`
   on checkout, and request the least `permissions` that work.
+
+## Tone
+
+- Say which comments must be addressed before merging and which are
+  suggestions. Keep suggestions few, and leave out matters of taste.
+- Many contributors send one pull request. Explain a problem well enough that
+  they can fix it without knowing the codebase.
 
 ## Style
 
