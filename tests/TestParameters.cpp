@@ -108,7 +108,8 @@ void testPlan(slangkit::Compiler& compiler)
 
 std::vector<uint8_t> at(const std::vector<uint8_t>& bytes, uint64_t offset, size_t count)
 {
-  return std::vector<uint8_t>(bytes.begin() + offset, bytes.begin() + offset + count);
+  const auto first = bytes.begin() + static_cast<std::ptrdiff_t>(offset);
+  return std::vector<uint8_t>(first, first + static_cast<std::ptrdiff_t>(count));
 }
 
 std::vector<uint8_t> asBytes(const std::vector<float>& values)
@@ -255,6 +256,18 @@ void testSchema(slangkit::Compiler& compiler)
   check(slangkit::parameterSchema(slangkit::BindingPlan()) ==
       "{\n  \"blocks\": [],\n  \"resources\": []\n}\n",
     "an empty plan has empty lists");
+
+  const std::string reflection = slangkit::reflectionJson(a);
+  check(
+    contains(reflection, R"("name": "hookBlock", "group": 2, "binding": 0, "kind": "uniform")") &&
+      contains(reflection, R"("dimension": "none", "used": true, "sizeBytes": )") &&
+      contains(reflection, R"("name": "hooks.tint", "type": "float3", "scalar": "float")"),
+    "the reflection lists every binding with its fields");
+  check(contains(reflection, R"("kind": "texture", "dimension": "2d")") &&
+      contains(reflection, R"("kind": "sampler")"),
+    "the reflection lists textures and samplers");
+  check(slangkit::reflectionJson(slangkit::Artifact()) == "{\n  \"bindings\": []\n}\n",
+    "an artifact without bindings has an empty list");
 }
 
 }
