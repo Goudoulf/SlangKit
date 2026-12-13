@@ -70,7 +70,8 @@ case $variant in
     cmake --preset default -B "$build" "${common[@]}" \
       -DSLANG_STANDARD_MODULE_DEVELOP_BUILD=OFF \
       -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_OSX_DEPLOYMENT_TARGET="$target"
-    cmake --build "$build" --config Release --target slang
+    # Slang loads slang-glslang to optimize and validate SPIR-V, and slang-glsl-module for GLSL.
+    cmake --build "$build" --config Release --target slang slang-glslang slang-glsl-module
     mkdir -p "$out/lib" "$out/include"
     cp -a "$build"/Release/lib/libslang*.dylib "$out/lib/"
     ;;

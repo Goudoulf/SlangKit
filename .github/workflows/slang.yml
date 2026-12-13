@@ -119,6 +119,6 @@ jobs:
           VERSION: ${{ needs.plan.outputs.version }}
           SHA: ${{ github.sha }}
         run: |
-          gh release create "slang-v$VERSION" dist/* --draft --repo "$GITHUB_REPOSITORY" \
+          gh release create "slang-v$VERSION" dist/* --draft --latest=false --repo "$GITHUB_REPOSITORY" \
             --target "$SHA" --title "Slang $VERSION, built by SlangKit" \
             --notes "Slang $VERSION built from source by tools/slang/build-slang.sh at $SHA, for configurations Slang does not publish. See SHA256SUMS."
