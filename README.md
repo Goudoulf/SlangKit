@@ -305,6 +305,8 @@ Bug reports, fixes and new shared interfaces are welcome.
 - [CHANGELOG.md](CHANGELOG.md): changes a renderer could notice.
 - [SECURITY.md](SECURITY.md): how to report a vulnerability, and what
   SlangKit trusts.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): what we expect of everyone who
+  takes part, and how to report a concern.
 
 ## License
 

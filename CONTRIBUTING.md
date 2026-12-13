@@ -18,6 +18,8 @@ in that renderer.
 For anything larger than a fix, open an issue first and describe the problem.
 It is much cheaper to agree on an interface before it is written.
 
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Build and test
 
 You need CMake 3.21 or newer and a C++17 compiler. CMake downloads the pinned
