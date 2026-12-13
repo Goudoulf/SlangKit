@@ -12,6 +12,10 @@ find_package(SlangKit 0.1 REQUIRED)
 
 add_executable(SlangKitPackageTest Dim.cpp)
 target_link_libraries(SlangKitPackageTest PRIVATE SlangKit::SlangKit)
+if(EMSCRIPTEN)
+  # The Slang compiler needs more than Emscripten's fixed 16 MB of memory and 64 KB of stack.
+  target_link_options(SlangKitPackageTest PRIVATE -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1MB)
+endif()
 
 enable_testing()
 add_test(NAME SlangKitPackageTest COMMAND SlangKitPackageTest)

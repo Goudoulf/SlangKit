@@ -44,7 +44,8 @@ instructions; this page lists what a review should catch.
   entries are ignored.
 - The disk cache reader and the reproducer bundle reader parse files that may
   be truncated or corrupt. They must fail cleanly, without reading out of
-  bounds.
+  bounds. `tests/fuzz` has a libFuzzer target for each; a new reader needs
+  one too.
 - Diagnostics are returned in the `Artifact`. The library does not print.
 - The build without Slang (`SLANGKIT_USE_SLANG=OFF`) and the
   `SLANGKIT_DISABLE_SLANG=1` path must keep working: precompiled programs are
@@ -65,6 +66,9 @@ instructions; this page lists what a review should catch.
 - The C++ build must not require Python or any tool beyond CMake and a
   compiler.
 - A new download needs a pinned version and a `URL_HASH`.
+- The library must keep building with Emscripten, where it is a static
+  library in a single-threaded module: no threads, no child processes and no
+  dynamic loading in the library itself.
 - Workflow changes pin actions by commit, set `persist-credentials: false`
   on checkout, and request the least `permissions` that work.
 
