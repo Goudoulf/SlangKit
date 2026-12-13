@@ -15,6 +15,10 @@ reflection exposes its parameters for uniform packing and application
 controls. Start with a color adjustment, then explore your own materials
 and lighting models.
 
+The [playground](https://sankhesh.github.io/SlangKit/) runs SlangKit and the
+Slang compiler in the browser: edit a hook and watch a WebGPU renderer pick
+it up, with controls drawn from the hook's reflected parameters.
+
 Two renderers use it:
 
 - VTK's WebGPU backend. The integration is under review as a series of merge
@@ -188,8 +192,24 @@ renderer, because they end up in one WebAssembly module:
   Emscripten 6.0.0, and CI uses the same version.
 
 VTK's default WebAssembly build uses these same settings, so it can link
-SlangKit as it is. VTK's 64-bit and threaded builds need a Slang built to
-match.
+SlangKit as it is.
+
+Slang publishes no 64-bit WebAssembly libraries, so a renderer built with
+`-sMEMORY64`, such as VTK's 64-bit build, needs Slang built from source.
+`tools/slang/build-slang.sh` does that. For Slang releases before 2026.16,
+which treat every WebAssembly target as 32-bit, it also applies a one-line
+fix to `slang.h`:
+
+```sh
+source /path/to/emsdk/emsdk_env.sh
+tools/slang/build-slang.sh wasm64 2026.13.1 /path/to/slang-wasm64
+emcmake cmake -S . -B build-wasm64 -DCMAKE_BUILD_TYPE=Release \
+  "-DCMAKE_CXX_FLAGS=-sMEMORY64=1" "-DCMAKE_EXE_LINKER_FLAGS=-sMEMORY64=1" \
+  -DFETCHCONTENT_SOURCE_DIR_SLANG_DIST=/path/to/slang-wasm64
+```
+
+The build takes about 15 minutes, and every SlangKit test passes against it.
+Threaded builds (`-pthread`) are not covered yet.
 
 The compiler adds about 22 MB to the module, or 9.5 MB compressed with gzip.
 Link with `-sALLOW_MEMORY_GROWTH=1`; a compile needs more than Emscripten's
@@ -200,6 +220,11 @@ room: a 64-bit build of Slang's development version overflows it.
 precompiled programs.
 
 ### Use it from JavaScript
+
+`site/` holds the playground, a small WebGPU renderer that uses this module.
+`cmake --build build-wasm --target SlangKitSite` puts the page and the module
+together in `build-wasm/site`; serve that directory with any static file
+server, for example `python -m http.server -d build-wasm/site`.
 
 The build also produces `slangkit.mjs` and `slangkit.wasm`, installed with
 their TypeScript declarations under `share/SlangKit/js`. They give a web
