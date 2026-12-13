@@ -39,6 +39,9 @@ are in the Git history.
   compiles hooks in the browser and draws controls from their parameters.
 - `tests/package` builds a consumer against an installed SlangKit.
 - Contributor, security and compatibility documentation.
+- A `shadow()` hook in `IShaderHooks`, which `shadeSurface()` runs on each
+  light's `ShadowContext` from `ISurfaceSource::shadow()`.
+  `kHooksInterfaceVersion` and `kSurfaceInterfaceVersion` are now 2.
 
 ### Changed
 
