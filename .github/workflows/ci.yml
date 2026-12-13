@@ -21,6 +21,53 @@ defaults:
     shell: bash
 
 jobs:
+  format:
+    name: clang-format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Format with the clang-format version VTK uses
+        run: git ls-files '*.h' '*.cpp' | xargs pipx run clang-format==18.1.8 -i
+      - name: Fail on any difference
+        run: |
+          if ! git diff --exit-code; then
+            echo "::error::Formatting differs from clang-format 18.1.8. Apply the diff above with git apply, or run: git ls-files '*.h' '*.cpp' | xargs pipx run clang-format==18.1.8 -i"
+            exit 1
+          fi
+
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the workflows
+        run: pipx run --spec actionlint-py==1.7.12.25 actionlint .github/workflows/*.yml
+
+  clang-tidy:
+    name: clang-tidy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Only the checks that find bugs fail the job; the rest are advice in the log.
+      - name: Configure with clang-tidy run on every source
+        run: |
+          clang-tidy --version
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            "-DCMAKE_CXX_CLANG_TIDY=clang-tidy;--warnings-as-errors=bugprone-*,clang-analyzer-*"
+      - name: Build
+        run: cmake --build build --parallel
+
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
@@ -43,10 +90,10 @@ jobs:
             cxxflags: -Wall -Wextra -Werror
           - name: Windows x86_64
             os: windows-2025
-            cxxflags: ""
+            cxxflags: -WX
           - name: Windows arm64
             os: windows-11-arm
-            cxxflags: ""
+            cxxflags: -WX
     env:
       CXXFLAGS: ${{ matrix.cxxflags }}
     steps:
@@ -85,6 +132,46 @@ jobs:
         run: |
           "${{ steps.prefix.outputs.path }}/bin/skc" tests/data/surface_host.slang --reflect --no-tint
 
+  wasm:
+    name: WebAssembly
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # The Emscripten that Slang builds its WebAssembly libraries with.
+      EMSDK_VERSION: 6.0.0
+      CXXFLAGS: -Wall -Wextra -Werror
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Emscripten
+        run: |
+          git clone --depth 1 --branch "$EMSDK_VERSION" \
+            https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
+      - name: Configure
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          emcmake cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Test in node
+        run: ctest --test-dir build --output-on-failure
+      - name: Install
+        run: cmake --install build --prefix "$PWD/_install"
+      - name: Build and run a consumer against the installed package
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          emcmake cmake -S tests/package -B build-package -DCMAKE_BUILD_TYPE=Release \
+            "-DSlangKit_DIR=$PWD/_install/lib/cmake/SlangKit"
+          cmake --build build-package
+          ctest --test-dir build-package --output-on-failure
+      - name: Report the size of the JavaScript module
+        run: |
+          ls -l _install/share/SlangKit/js
+          gzip -9 -c _install/share/SlangKit/js/slangkit.wasm | wc -c
+
   without-slang:
     name: Linux x86_64, no Slang
     runs-on: ubuntu-24.04
@@ -120,3 +207,26 @@ jobs:
         run: cmake --build build --parallel
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+  fuzz:
+    name: Linux x86_64, fuzz the file readers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A pull request replays the corpus, so a bug the fuzzer has yet to find cannot fail a change
+      # that has nothing to do with it. A push to main fuzzes each reader for a minute.
+      - name: Configure
+        env:
+          FUZZ_SECONDS: ${{ github.event_name == 'pull_request' && '0' || '60' }}
+        run: >-
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DSLANGKIT_BUILD_FUZZERS=ON "-DSLANGKIT_FUZZ_SECONDS=$FUZZ_SECONDS"
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Fuzz the readers
+        run: ctest --test-dir build -R Fuzz --output-on-failure
