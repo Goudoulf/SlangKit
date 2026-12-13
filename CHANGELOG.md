@@ -59,6 +59,9 @@ are in the Git history.
 - The Slang download is verified against a SHA-256 hash.
 - On Linux, SlangKit downloads Slang's glibc 2.28 builds, which also run on
   older distributions.
+- On macOS, SlangKit downloads its own build of the pinned Slang release,
+  for macOS 11.0 on arm64 and 10.15 on x86_64. Slang's macOS builds require
+  macOS 26.
 - An install no longer includes Slang's unversioned library names
   (`libslang.so`, `libslang-compiler.so` and their macOS counterparts).
   SlangKit loads Slang by its versioned name, and Slang is not part of

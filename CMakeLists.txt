@@ -56,8 +56,8 @@ if(SLANGKIT_USE_SLANG)
     set(_SLANG_VER "2026.13.1")
     set(_SLANG_SHA256_linux_aarch64   "d881149ae086a383ab7fe6f913fd7065fae2ef3e7394fbf309fa5a4405c79f7d")
     set(_SLANG_SHA256_linux_x86_64    "d6cd8e6b4c1347446762b9fe2a05badd47391742944d2ea63fd1d03cf3806ae4")
-    set(_SLANG_SHA256_macos_aarch64   "311f40ff0a553eadeb541655d6763e8aa1986d9a4b8987454e188576ad5d24c1")
-    set(_SLANG_SHA256_macos_x86_64    "68402ee5c45e98cba8eb1652f25b262f3a0844f6c39a31816d10f2dd76e176a8")
+    set(_SLANG_SHA256_macos_aarch64   "8b659ea0882bba494c6ddd337f0bd532707f55157b8becabaea2ee15b195ff1a")
+    set(_SLANG_SHA256_macos_x86_64    "cbbaec09d36126354e43330d240ac75009e2730462abbefab604d86d90d8f919")
     set(_SLANG_SHA256_windows_aarch64 "d34469404f092b8ac9fd6b11fb6e1bd653ab03b9a8e5cbfb694707b3f08e7f75")
     set(_SLANG_SHA256_windows_x86_64  "fa1c9bcab2cdcd3626f7a1e250dd35d606c1b84745b64627f1dd63fca3746a70")
     set(_SLANG_SHA256_wasm_libs       "4ed3d21d6c64900c51f2bfc4c419633786a66450401144e1741e1d91645b5171")
@@ -76,10 +76,17 @@ if(SLANGKIT_USE_SLANG)
     else()
       set(_SLANG_ARCH "x86_64")
     endif()
+    set(_SLANG_RELEASE_URL "https://github.com/shader-slang/slang/releases/download/v${_SLANG_VER}")
     # Slang's glibc 2.28 builds also run on older distributions.
     set(_SLANG_VARIANT "")
     if(_SLANG_OS STREQUAL "linux")
       set(_SLANG_VARIANT "-glibc-2.28")
+    elseif(_SLANG_OS STREQUAL "macos")
+      # Slang's macOS builds require macOS 26. SlangKit publishes builds of the same release for
+      # macOS 11.0 (arm64) and 10.15 (x86_64), made by tools/slang/build-slang.sh.
+      set(_SLANG_VARIANT "-slangkit")
+      set(_SLANG_RELEASE_URL
+        "https://github.com/sankhesh/SlangKit/releases/download/slang-v${_SLANG_VER}")
     endif()
     set(_SLANG_ARCHIVE "slang-${_SLANG_VER}-${_SLANG_OS}-${_SLANG_ARCH}${_SLANG_VARIANT}.zip")
     set(SLANGKIT_SLANG_SHA256 "${_SLANG_SHA256_${_SLANG_OS}_${_SLANG_ARCH}}")
@@ -104,8 +111,7 @@ if(SLANGKIT_USE_SLANG)
       endif()
     endif()
     set(SLANGKIT_SLANG_VERSION "${_SLANG_VER}")
-    set(SLANGKIT_SLANG_URL
-      "https://github.com/shader-slang/slang/releases/download/v${_SLANG_VER}/${_SLANG_ARCHIVE}")
+    set(SLANGKIT_SLANG_URL "${_SLANG_RELEASE_URL}/${_SLANG_ARCHIVE}")
 
     FetchContent_Declare(slang_dist
       URL "${SLANGKIT_SLANG_URL}"

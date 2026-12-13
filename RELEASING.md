@@ -91,9 +91,14 @@ from source with `tools/slang/build-slang.sh`, at the Slang version
 
 Run it from the Actions page. With **Create a draft release** ticked, it
 also creates a draft release named `slang-v<version>` that holds the
-archives, their `SHA256SUMS` and a provenance attestation. Publishing that
-draft gives the archives stable URLs, which `CMakeLists.txt` can then
-download with pinned hashes, the same way it downloads Slang's own releases.
+archives, their `SHA256SUMS` and a provenance attestation. Publish that
+draft without marking it as the latest release.
+
+`CMakeLists.txt` downloads the macOS archives from that release, with the
+hashes in `SHA256SUMS`. Moving the Slang pin to a new version therefore
+takes three steps: change `_SLANG_VER` and Slang's own hashes in a pull
+request, run this workflow on that branch with a draft release and publish
+it, then add the new macOS hashes to the same pull request.
 
 ## Trying the workflow without releasing
 
