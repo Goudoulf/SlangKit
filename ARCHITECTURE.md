@@ -94,7 +94,7 @@ Renderers own complete programs, entry points and any precompiled artifacts.
 | `slangkit_shading` | Samples, five stage interfaces, `Shading<M,L,N,O,V>` and default implementations | `kShadingInterfaceVersion = 3` |
 | `slangkit_hooks` | `IShaderHooks`, `VertexContext`, `FragmentContext`, `DefaultHooks` and `HookBlock<H>` | `kHooksInterfaceVersion = 1` |
 | `slangkit_surface` | `ISurfaceSource` and the shared vertex and fragment shading sequence | `kSurfaceInterfaceVersion = 1` |
-| `slangkit_volume` | Volume sampler, transfer function, macrocell and hook interfaces, the single volume ray march and macrocell classification | `kVolumeInterfaceVersion = 1` |
+| `slangkit_volume` | Volume sampler, transfer function, macrocell and hook interfaces, `IVolumeShaderHooks` for user modules, the single volume ray march and macrocell classification | `kVolumeInterfaceVersion = 3` |
 | `slangkit_intersect` | Rays from clip space and closest-hit intersection of spheres, cones, discs, capped cones and curve segments | `kIntersectInterfaceVersion = 1` |
 | `slangkit_attributes` | `[Range]` and `[Label]` metadata for reflected fields | — |
 | `slangkit_core` | `PI`, tone mapping and gamma helpers | — |
@@ -217,6 +217,8 @@ a disk cache. Keys include program and module sources, entry points, target,
 defines, specialization selections, the reflection flag, Slang version and
 the shared-module source hash. Requests with search paths bypass both caches
 because imported file contents are not included in the artifact cache key.
+Such a request also starts from a new session, since a session keeps the
+modules it imported from files and an edited file would not be read again.
 Disk entries include the full key and are verified when loaded.
 
 ### VTK actor rendering flow
