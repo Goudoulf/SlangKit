@@ -11,7 +11,8 @@ target_link_options(SlangKitJS PRIVATE
   -sEXPORT_ES6=1
   -sEXPORT_NAME=createSlangKit
   -sENVIRONMENT=web,worker,node
-  -sALLOW_MEMORY_GROWTH=1)
+  -sALLOW_MEMORY_GROWTH=1
+  -sSTACK_SIZE=1MB)
 
 install(FILES
   "$<TARGET_FILE:SlangKitJS>"

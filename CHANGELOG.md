@@ -28,7 +28,8 @@ are in the Git history.
   wheels can link against the SlangKit it carries; see `python/README.md`.
 - Emscripten builds include the Slang compiler, linked from Slang's released
   WebAssembly libraries, so a WebAssembly renderer can compile user modules
-  at run time. `SLANGKIT_USE_SLANG=OFF` keeps the earlier behavior.
+  at run time. Link such a renderer with `-sALLOW_MEMORY_GROWTH=1` and
+  `-sSTACK_SIZE=1MB`. `SLANGKIT_USE_SLANG=OFF` keeps the earlier behavior.
 - `slangkit.mjs`, a WebAssembly module with a JavaScript API to compile,
   reflect and pack parameters in a browser or in node.
 - `tests/package` builds a consumer against an installed SlangKit.
