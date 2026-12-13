@@ -15,6 +15,10 @@ reflection exposes its parameters for uniform packing and application
 controls. Start with a color adjustment, then explore your own materials
 and lighting models.
 
+The [playground](https://sankhesh.github.io/SlangKit/) runs SlangKit and the
+Slang compiler in the browser: edit a hook and watch a WebGPU renderer pick
+it up, with controls drawn from the hook's reflected parameters.
+
 Two renderers use it:
 
 - VTK's WebGPU backend. The integration is under review as a series of merge
@@ -46,7 +50,7 @@ and packed uniform data with one library:
 | Compile | `Compiler::compileSource()`, `compileProgram()` | Slang to WGSL or SPIR-V, with defines, search paths and user modules imported by name. Diagnostics come back as text in the `Artifact`, never printed |
 | Specialize | `CompileOptions::specializations` | Interface name to type name. An interface left out uses the program's `Default_<Interface>` typealias |
 | Reflect | `CompileOptions::reflect`, `Artifact::bindings` | Every binding with its group, kind and size; uniform fields with offsets, scalar types, shapes and `[Range]`/`[Label]` attributes; texture view dimensions |
-| Plan and pack | `planBindings()`, `findField()`, `blockBytes()`, `pack()`, `unmatched()`, `parameterSchema()` | The blocks and resources the renderer doesn't own, packed from reflection, and a JSON schema a UI can build controls from |
+| Plan and pack | `planBindings()`, `findField()`, `blockBytes()`, `pack()`, `unmatched()`, `parameterSchema()`, `reflectionJson()` | The blocks and resources the renderer doesn't own, packed from reflection, a JSON schema a UI can build controls from, and every reflected binding as JSON for other tools |
 | Precompile | `Program::precompiled` | A matching artifact returned without starting Slang when defines, user modules, specializations and search paths are empty and reflection is disabled |
 | Cache | `setCacheDirectory()` | Memory and optional disk caches for eligible requests, keyed on compilation inputs, the Slang version and shared-module source hash. Requests with search paths bypass both caches |
 | Reproduce | `setDumpDirectory()`, `SLANGKIT_DUMP_DIR`, `skc` | Capture compiler requests, including cache hits and failures on the dump path, for replay outside the renderer. Precompiled returns bypass dumping |
@@ -143,14 +147,114 @@ built with.
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `SLANGKIT_USE_SLANG` | `ON` | `OFF` builds the library without the Slang compiler, so only precompiled programs are available. Emscripten builds don't use Slang yet; see below |
+| `SLANGKIT_USE_SLANG` | `ON` | `OFF` builds the library without the Slang compiler, so only precompiled programs are available |
 | `SLANGKIT_BUILD_TOOLS` | `ON` when top level | Builds `skc` (needs Slang) |
 | `SLANGKIT_BUILD_TESTING` | `ON` when top level | Builds the tests |
 | `SLANGKIT_TINT_EXECUTABLE` | `tint` on `PATH` | The tint that `skc` uses to validate WGSL, and that two extra tests use |
+| `SLANGKIT_BUILD_JS` | `ON` when top level, on Emscripten | Builds `slangkit.mjs`, the WebAssembly module with a JavaScript API |
 | `FETCHCONTENT_SOURCE_DIR_SLANG_DIST` | | An extracted Slang release to use instead of downloading one |
 
-On Emscripten, SlangKit builds without the Slang compiler, so WebAssembly
-renderers use precompiled programs and can't compile user modules at run time.
+## Build for WebAssembly
+
+SlangKit builds with Emscripten, and the Slang compiler comes with it: a
+renderer compiled to WebAssembly can compile a user's hook in the browser,
+the same way it does on the desktop.
+
+```sh
+emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release
+cmake --build build-wasm
+ctest --test-dir build-wasm
+cmake --install build-wasm --prefix /path/to/install-wasm
+```
+
+CMake downloads Slang's WebAssembly libraries for the same Slang release and
+verifies their hash. On Emscripten SlangKit is a static library, and the
+install includes Slang's static libraries, which the `SlangKit::SlangKit`
+target passes on to the link. The tests run in node.
+
+A renderer finds the package through `SlangKit_DIR`, because Emscripten's
+toolchain file keeps `CMAKE_PREFIX_PATH` inside its own sysroot:
+
+```sh
+emcmake cmake -S . -B build -DSlangKit_DIR=/path/to/install-wasm/lib/cmake/SlangKit
+```
+
+Three things have to match between SlangKit, Slang's libraries and the
+renderer, because they end up in one WebAssembly module:
+
+- **Exceptions.** Slang's libraries use WebAssembly exceptions
+  (`-fwasm-exceptions`) with the legacy encoding, which is Emscripten's
+  default. `SlangKit::SlangKit` adds `-fwasm-exceptions` to the link.
+- **Memory model.** Slang's libraries are 32-bit and single-threaded.
+  Configuring with `-sMEMORY64` or `-pthread` stops with an error that says
+  how to supply a Slang built with those flags.
+- **Emscripten version.** Slang 2026.13.1 builds its libraries with
+  Emscripten 6.0.0, and CI uses the same version.
+
+VTK's default WebAssembly build uses these same settings, so it can link
+SlangKit as it is.
+
+Slang publishes no 64-bit WebAssembly libraries, so a renderer built with
+`-sMEMORY64`, such as VTK's 64-bit build, needs Slang built from source.
+`tools/slang/build-slang.sh` does that. For Slang releases before 2026.16,
+which treat every WebAssembly target as 32-bit, it also applies a one-line
+fix to `slang.h`:
+
+```sh
+source /path/to/emsdk/emsdk_env.sh
+tools/slang/build-slang.sh wasm64 2026.13.1 /path/to/slang-wasm64
+emcmake cmake -S . -B build-wasm64 -DCMAKE_BUILD_TYPE=Release \
+  "-DCMAKE_CXX_FLAGS=-sMEMORY64=1" "-DCMAKE_EXE_LINKER_FLAGS=-sMEMORY64=1" \
+  -DFETCHCONTENT_SOURCE_DIR_SLANG_DIST=/path/to/slang-wasm64
+```
+
+The build takes about 15 minutes, and every SlangKit test passes against it.
+Threaded builds (`-pthread`) are not covered yet.
+
+The compiler adds about 22 MB to the module, or 9.5 MB compressed with gzip.
+Link with `-sALLOW_MEMORY_GROWTH=1`; a compile needs more than Emscripten's
+default 16 MB. Link with `-sSTACK_SIZE=1MB` as well. Slang recurses deeply
+while it compiles, and Emscripten's default stack of 64 KB leaves little
+room: a 64-bit build of Slang's development version overflows it.
+`SLANGKIT_USE_SLANG=OFF` still builds the small library that serves only
+precompiled programs.
+
+### Use it from JavaScript
+
+`site/` holds the playground, a small WebGPU renderer that uses this module.
+`cmake --build build-wasm --target SlangKitSite` puts the page and the module
+together in `build-wasm/site`; serve that directory with any static file
+server, for example `python -m http.server -d build-wasm/site`.
+
+The build also produces `slangkit.mjs` and `slangkit.wasm`, installed with
+their TypeScript declarations under `share/SlangKit/js`. They give a web
+page, or a renderer written in JavaScript, the compiler, the reflection and
+the parameter packing:
+
+```js
+import createSlangKit from "./slangkit.mjs";
+
+const sk = await createSlangKit();
+const compiler = new sk.Compiler();
+const result = compiler.compile({
+  source: program,
+  entryPoints: ["fragmentMain"],
+  modules: [userModule],
+  specializations: { IShaderHooks: "Dim" },
+  hostOwned: ["scene"],
+});
+if (!result.ok) throw new Error(result.diagnostics);
+
+const shader = device.createShaderModule({ code: result.wgsl });
+const block = result.schema.blocks[0];
+const { bytes } = sk.packBlock(block, { "hooks.amount": 0.5 });
+device.queue.writeBuffer(uniformBuffer, 0, bytes);
+```
+
+`result.bindings` lists every reflected binding, and `result.schema` lists
+the blocks and resources the renderer fills for the user, with each field's
+type, layout and attributes such as `[Range]`. Call `compiler.delete()` when
+done; a compiler keeps every module it has compiled.
 
 ## Add SlangKit to your renderer
 
@@ -171,6 +275,34 @@ FetchContent_Declare(SlangKit
   GIT_TAG <commit>)
 FetchContent_MakeAvailable(SlangKit)
 ```
+
+## Use it from Python
+
+The `slangkit` Python package carries the same SDK (the library with its
+Slang runtime, headers, CMake package and `skc`) in one wheel per platform,
+for any Python from 3.9. It is not on PyPI yet; build it from a checkout
+with `pip install .`.
+
+A C++ project can build against the wheel:
+
+```sh
+cmake -S . -B build -DCMAKE_PREFIX_PATH="$(python -m slangkit --prefix)"
+```
+
+The package also has a small Python API over `skc`, for build scripts and
+tools that need compiled code or reflection:
+
+```python
+import slangkit
+
+artifact = slangkit.compile_source(
+    program, modules=[dim], specializations={"IShaderHooks": "Dim"})
+print(artifact.wgsl)
+for binding in artifact.bindings:
+    print(binding.group, binding.binding, binding.name, binding.kind)
+```
+
+[python/README.md](python/README.md) has the details.
 
 ## Try a custom hook
 
@@ -293,6 +425,7 @@ validates WGSL with tint when available.
 ```sh
 skc host.slang -m dim.slang -s IShaderHooks=Dim --reflect -o host.wgsl
 skc host.slang -m dim.slang -s IShaderHooks=Dim --schema -
+skc host.slang --target spirv -o host.spv --reflect-json host.json
 ```
 
 `--reflect` prints each binding and its fields:
