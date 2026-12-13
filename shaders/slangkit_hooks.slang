@@ -4,7 +4,7 @@
 module slangkit_hooks;
 __exported import slangkit_attributes;
 
-public static const int kHooksInterfaceVersion = 1;
+public static const int kHooksInterfaceVersion = 2;
 
 public struct VertexContext
 {
@@ -46,6 +46,18 @@ public struct FragmentContext
     public bool   frontFacing   = true;
 };
 
+public struct ShadowContext
+{
+    public float4 positionVC     = float4(0.f, 0.f, 0.f, 1.f);
+    public float3 normalVC       = float3(0.f, 0.f, 1.f);
+    public float3 lightDirection = float3(0.f, 0.f, 1.f);
+    public float4 fragCoord      = float4(0.f);
+    public uint   lightIndex     = 0u;
+    public bool   mapped         = false;
+    public float3 shadowCoord    = float3(0.f);
+    public float  visibility     = 1.f;
+};
+
 public interface IShaderHooks
 {
     void vertex(inout VertexContext v) {}
@@ -57,6 +69,8 @@ public interface IShaderHooks
     void color(inout FragmentContext f) {}
 
     void normal(inout FragmentContext f) {}
+
+    void shadow(inout ShadowContext s) {}
 
     void lit(inout FragmentContext f) {}
 

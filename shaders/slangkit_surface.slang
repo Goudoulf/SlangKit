@@ -5,7 +5,7 @@ module slangkit_surface;
 __exported import slangkit_shading;
 __exported import slangkit_hooks;
 
-public static const int kSurfaceInterfaceVersion = 1;
+public static const int kSurfaceInterfaceVersion = 2;
 
 public interface ISurfaceSource
 {
@@ -14,6 +14,10 @@ public interface ISurfaceSource
     SurfaceSample sample(FragmentContext f);
     uint lightCount(SurfaceSample s);
     LightSample light(uint i, SurfaceSample s);
+    ShadowContext shadow(uint i, SurfaceSample s, LightSample light)
+    {
+        return shadowContext(i, s, light);
+    }
     float3 ambientRadiance(SurfaceSample s);
     bool opacity(MaterialSample m, inout float4 color) { return true; }
     float depth(FragmentContext f, SurfaceSample s) { return f.depth; }
@@ -80,6 +84,17 @@ public FragmentContext fragmentContext(SurfaceSample s)
     return f;
 }
 
+public ShadowContext shadowContext(uint i, SurfaceSample s, LightSample light)
+{
+    ShadowContext c = ShadowContext();
+    c.positionVC     = float4(s.position, 1.f);
+    c.normalVC       = s.normal;
+    c.lightDirection = light.direction;
+    c.fragCoord      = s.fragCoord;
+    c.lightIndex     = i;
+    return c;
+}
+
 public VertexSample shadeVertex<TM : IMaterial, TL : ILightingModel, TN : INormalModifier,
                                 TO : ISurfaceOutput, TV : IVertexModifier, TH : IShaderHooks>(
     Shading<TM, TL, TN, TO, TV> shading, TH hooks, VertexSample v, out VertexContext c)
@@ -138,8 +153,13 @@ public bool surfaceShade<TM : IMaterial, TL : ILightingModel, TN : INormalModifi
         f.color = float4(m.ambientColor + m.baseColor, m.opacity);
     } else {
         float3 radiance = shading.lighting.ambient(m, s, source.ambientRadiance(s));
-        for (uint i = 0u; i < lights; ++i)
-            radiance += shading.lighting.direct(m, s, source.light(i, s));
+        for (uint i = 0u; i < lights; ++i) {
+            LightSample   light  = source.light(i, s);
+            ShadowContext shadow = source.shadow(i, s, light);
+            hooks.shadow(shadow);
+            light.irradiance *= shadow.visibility;
+            radiance += shading.lighting.direct(m, s, light);
+        }
         f.color = float4(shading.lighting.resolve(radiance, m) + m.emissive, m.opacity);
     }
     const bool opaque = source.opacity(m, f.color);

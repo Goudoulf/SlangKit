@@ -70,7 +70,7 @@ them to a directory for editors and other tools.
 | Module | Contents |
 | --- | --- |
 | `slangkit_shading` | `IMaterial`, `ILightingModel`, `INormalModifier`, `ISurfaceOutput`, `IVertexModifier`, their sample structs, and defaults: `HostDrivenMaterial`, `PhongLighting`, `LambertLighting`, `CookTorranceLighting`, `GeometricNormal`, `StandardOutput`, `IdentityVertex` |
-| `slangkit_hooks` | `IShaderHooks` (`vertex`, `position`, `clip`, `color`, `normal`, `lit`, `output`, each a no-op unless overridden), `VertexContext`, `FragmentContext`, `DefaultHooks`, `HookBlock<H>` |
+| `slangkit_hooks` | `IShaderHooks` (`vertex`, `position`, `clip`, `color`, `normal`, `shadow`, `lit`, `output`, each a no-op unless overridden), `VertexContext`, `FragmentContext`, `ShadowContext`, `DefaultHooks`, `HookBlock<H>` |
 | `slangkit_surface` | `ISurfaceSource` and the shading sequence both renderers share: `shadeVertex()`, `shadeSurface()` |
 | `slangkit_volume` | `IVolumeSampler`, `ITransferFunction`, `IMacrocells`, `IVolumeHooks` and `marchVolume()`, a single volume ray march with every blend mode, empty-space skipping and intensity projection pruning; `IVolumeShaderHooks` (`clip`, `opacity`, `color`, `lit`, `output`, each a no-op unless overridden), `VolumeSample`, `DefaultVolumeShaderHooks` and `VolumeHookBlock<H>`, with which a user's module changes the samples of the march; plus ray setup, opacity correction, VTK's volume lighting and `classifyCell()` for macrocell classification |
 | `slangkit_intersect` | `Ray`, `Hit`, `pixelToNdc()` and `unprojectRay()`, which builds a ray through a pixel from the near to the far plane; closest-hit `intersectSphere()`, `intersectCone()`, `intersectDisc()`, `intersectCappedCone()` and `intersectCurveSegment()` for ray-cast spheres, cylinders, cones and tubes |
@@ -107,6 +107,14 @@ A light reaches a lighting model as `LightSample.irradiance`, the
 irradiance in W/m² on a surface facing it. A lighting model multiplies it by
 a BRDF, so a Lambertian model divides it by π, as `LambertLighting` does;
 `PI` comes from `slangkit_core`.
+
+`shadeSurface()` asks the renderer for the shadow of each light with
+`ISurfaceSource::shadow()`, which returns a `ShadowContext`: the shaded point,
+the light, and `visibility`, the fraction of the light that reaches the point.
+A renderer with shadow maps sets `mapped`, `shadowCoord` and `visibility`; the
+default leaves the light unshadowed. The `shadow()` hook then runs on that
+context, before the lighting model sees the light, so a user's module can
+soften, tint by strength, or drop the shadows of the renderer.
 
 Each interface module exports a version constant (`kShadingInterfaceVersion`,
 `kHooksInterfaceVersion`, `kSurfaceInterfaceVersion`, `kVolumeInterfaceVersion`,
