@@ -167,11 +167,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A pull request replays the corpus, so a bug the fuzzer has yet to find cannot fail a change
+      # that has nothing to do with it. A push to main fuzzes each reader for a minute.
       - name: Configure
+        env:
+          FUZZ_SECONDS: ${{ github.event_name == 'pull_request' && '0' || '60' }}
         run: >-
           cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
-          -DSLANGKIT_BUILD_FUZZERS=ON -DSLANGKIT_FUZZ_SECONDS=60
+          -DSLANGKIT_BUILD_FUZZERS=ON "-DSLANGKIT_FUZZ_SECONDS=$FUZZ_SECONDS"
       - name: Build
         run: cmake --build build --parallel
-      - name: Fuzz each reader for a minute
+      - name: Fuzz the readers
         run: ctest --test-dir build -R Fuzz --output-on-failure

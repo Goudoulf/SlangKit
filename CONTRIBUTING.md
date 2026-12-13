@@ -67,7 +67,8 @@ Add or update a test with every change in behavior.
   `-DSLANGKIT_BUILD_FUZZERS=ON`, then run `ctest -R Fuzz`. A change to
   either reader, or a new one, should come with a fuzz target. An input that
   finds a bug goes in `tests/fuzz/corpus/<target>` with the fix, so every
-  later run replays it.
+  later run replays it. CI replays the corpus on a pull request and fuzzes
+  each reader for a minute after a push to `main`.
 - `python/tests` covers the Python package. Run it against any install with
   `SLANGKIT_ROOT=<prefix> PYTHONPATH=python python -m unittest discover -s python/tests`,
   or against a wheel after `pip install .`.
