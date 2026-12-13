@@ -729,10 +729,10 @@ void testHostHooks(slangkit::Compiler& compiler)
     std::printf("%s", a.diagnostics.c_str());
 
   slangkit::CompileOptions shadowed;
-  shadowed.modules         = { kHostOverrides };
+  shadowed.modules = { kHostOverrides };
   shadowed.specializations = { { "IShaderHooks", "Dapple" } };
-  slangkit::Artifact d     = compiler.compileProgram(host, shadowed);
-  const auto*        k     = byName(d, "hookBlock");
+  slangkit::Artifact d = compiler.compileProgram(host, shadowed);
+  const auto* k = byName(d, "hookBlock");
   check(d && k && field(k, "hooks.floor") && d.wgsl.find("0.4375") != std::string::npos &&
       a.wgsl.find("0.4375") == std::string::npos,
     "shadeSurface() calls the shadow() hook on the visibility of each light");
