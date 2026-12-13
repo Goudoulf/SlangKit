@@ -1,0 +1,9 @@
+# Commits that only reformat the sources. GitHub's blame view skips them; for
+# git blame, run: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Reformat the sources with VTK's clang-format configuration
+6ec425f4b7ab07d3e47e0d189758e434e82be632
+# Format one lambda the way clang-format 18 does
+e137786f61f4cfcd766b1583479f1a3ce13bef2c
+# Format the tests that came from main with VTK's clang-format
+5121476ca42a80283a16c91f36e0992c38f826df
