@@ -197,8 +197,11 @@ match.
 
 The compiler adds about 22 MB to the module, or 9.5 MB compressed with gzip.
 Link with `-sALLOW_MEMORY_GROWTH=1`; a compile needs more than Emscripten's
-default 16 MB. `SLANGKIT_USE_SLANG=OFF` still builds the small library that
-serves only precompiled programs.
+default 16 MB. Link with `-sSTACK_SIZE=1MB` as well. Slang recurses deeply
+while it compiles, and Emscripten's default stack of 64 KB leaves little
+room: a 64-bit build of Slang's development version overflows it.
+`SLANGKIT_USE_SLANG=OFF` still builds the small library that serves only
+precompiled programs.
 
 ### Use it from JavaScript
 

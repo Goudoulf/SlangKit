@@ -259,7 +259,8 @@ endif()
 # On Emscripten skc and the tests run in node, on the host's files.
 set(_SLANGKIT_NODE_LINK_OPTIONS "")
 if(EMSCRIPTEN)
-  set(_SLANGKIT_NODE_LINK_OPTIONS -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=1)
+  set(_SLANGKIT_NODE_LINK_OPTIONS -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1MB
+    -sEXIT_RUNTIME=1)
 endif()
 
 include(GenerateExportHeader)
