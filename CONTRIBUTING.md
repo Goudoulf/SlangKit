@@ -62,6 +62,18 @@ Add or update a test with every change in behavior.
   A new shared module or entry point should get a host program there.
 - `tests/package` builds the README example against an installed SlangKit.
   Keep it in step with the README.
+- `tests/fuzz` holds libFuzzer targets for the code that reads files back:
+  the disk cache and reproducer bundles. Build them with Clang and
+  `-DSLANGKIT_BUILD_FUZZERS=ON`, then run `ctest -R Fuzz`. A change to
+  either reader, or a new one, should come with a fuzz target. An input that
+  finds a bug goes in `tests/fuzz/corpus/<target>` with the fix, so every
+  later run replays it. CI replays the corpus on a pull request and fuzzes
+  each reader for a minute after a push to `main`.
+- `js/test.mjs` covers the JavaScript module. It runs with the other tests
+  in a build configured with `emcmake cmake`, where every test runs in node.
+- `SlangKit.SiteExamples` compiles every example on the playground page
+  against the page's program, so a change to a shared module cannot break the
+  page unnoticed. A new example goes in `site/examples/index.json`.
 - `python/tests` covers the Python package. Run it against any install with
   `SLANGKIT_ROOT=<prefix> PYTHONPATH=python python -m unittest discover -s python/tests`,
   or against a wheel after `pip install .`.

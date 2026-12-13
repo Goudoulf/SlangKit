@@ -26,6 +26,17 @@ are in the Git history.
 - A Python package, `slangkit`: one wheel per platform with the SDK, `skc`
   and a Python API to compile, reflect and read the parameter schema. Other
   wheels can link against the SlangKit it carries; see `python/README.md`.
+- Emscripten builds include the Slang compiler, linked from Slang's released
+  WebAssembly libraries, so a WebAssembly renderer can compile user modules
+  at run time. Link such a renderer with `-sALLOW_MEMORY_GROWTH=1` and
+  `-sSTACK_SIZE=1MB`. `SLANGKIT_USE_SLANG=OFF` keeps the earlier behavior.
+- `slangkit.mjs`, a WebAssembly module with a JavaScript API to compile,
+  reflect and pack parameters in a browser or in node.
+- `tools/slang/build-slang.sh` and a Slang builds workflow compile Slang
+  from source for 64-bit WebAssembly and for macOS 11.0 (arm64) and 10.15
+  (x86_64), which Slang's releases do not cover.
+- A playground page, published with GitHub Pages, where a WebGPU renderer
+  compiles hooks in the browser and draws controls from their parameters.
 - `tests/package` builds a consumer against an installed SlangKit.
 - Contributor, security and compatibility documentation.
 
