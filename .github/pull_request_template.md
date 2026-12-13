@@ -13,7 +13,3 @@
 ## Verification
 
 <!-- What you ran, and on which platform and compiler. Mention tint if the generated WGSL changes. -->
-
-## AI assistance
-
-<!-- Say whether AI tools were used and how, or write "None". -->

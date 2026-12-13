@@ -108,17 +108,6 @@ so in its description and adds a line to [CHANGELOG.md](CHANGELOG.md):
   without Slang, the sanitizer run, the clang-format and clang-tidy checks,
   and CodeQL.
 
-## AI assistance
-
-AI tools are welcome under the same expectations VTK sets in its AI policy:
-
-- Review generated code as if you wrote it, and be ready to explain it during
-  review without pasting a tool's answer.
-- Commit under your own name. Do not add a tool as a co-author.
-- Say in the pull request how AI was used.
-- Keep generated comments and documentation as short as you would write them
-  yourself.
-
 ## License
 
 SlangKit is distributed under the BSD 3-Clause license. By submitting a
