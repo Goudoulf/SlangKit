@@ -821,9 +821,9 @@ void cached(uint3 id : SV_DispatchThreadID) { data[id.x] = data[id.x] + 1.f; }
     // A file that a program imports is read again by the next compile, through an edit that
     // breaks it and one that mends it.
     const std::string imported = std::string(SLANGKIT_TEST_TMP_DIR) + "/slangkit_reloaded.slang";
-    const std::string program  = "import slangkit_reloaded;\n"
-                                 "[shader(\"fragment\")] float4 fragmentMain() : SV_Target\n"
-                                 "{ return float4(shade(), 1.f); }\n";
+    const std::string program = "import slangkit_reloaded;\n"
+                                "[shader(\"fragment\")] float4 fragmentMain() : SV_Target\n"
+                                "{ return float4(shade(), 1.f); }\n";
     slangkit::Compiler c;
     slangkit::CompileOptions withPath;
     withPath.searchPaths = { SLANGKIT_TEST_TMP_DIR };
@@ -838,10 +838,10 @@ void cached(uint3 id : SV_DispatchThreadID) { data[id.x] = data[id.x] + 1.f; }
     const slangkit::Artifact mended = c.compileSource(program, { "fragmentMain" }, withPath);
     check(first && first.wgsl.find("0.25") != std::string::npos, "an imported file compiles");
     check(!broken && broken.diagnostics.find("undefinedShade") != std::string::npos,
-          "an imported file that is edited into an error fails the next compile");
+      "an imported file that is edited into an error fails the next compile");
     check(mended && mended.wgsl.find("0.75") != std::string::npos &&
-            mended.wgsl.find("0.25") == std::string::npos,
-          "an imported file that is edited again is read again");
+        mended.wgsl.find("0.25") == std::string::npos,
+      "an imported file that is edited again is read again");
   }
 }
 
