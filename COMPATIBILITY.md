@@ -125,14 +125,23 @@ UndefinedBehaviorSanitizer with Clang.
 On Linux the downloaded Slang needs glibc 2.28 or newer. Release archives
 are built against that glibc as well.
 
-Emscripten builds without the Slang compiler, so WebAssembly renderers use
-precompiled programs. CI does not cover that build yet.
+CI also builds SlangKit to WebAssembly with Emscripten 6.0.0 and runs the
+tests in node. That build links Slang's released WebAssembly libraries,
+which are 32-bit, single-threaded and use WebAssembly exceptions. A renderer
+built with `-sMEMORY64` needs a Slang built from source with
+`tools/slang/build-slang.sh`; see the README. Threaded builds are not
+supported yet.
+
+The JavaScript API of `slangkit.mjs` is new and may change in any release
+before 1.0.
 
 The minimum requirements are CMake 3.21 and a C++17 compiler.
 
 The Python package needs Python 3.9 or newer. Its wheels follow the
 platforms above: glibc 2.28 on Linux, and on macOS the version Slang's
-prebuilt libraries require, which is macOS 26 for Slang 2026.13.1.
+prebuilt libraries require, which is macOS 26 for Slang 2026.13.1. Built
+against a Slang from `tools/slang/build-slang.sh`, they support macOS 11.0
+on arm64 and 10.15 on x86_64.
 
 A wheel that links against the SlangKit in the `slangkit` package depends on
 its ABI, so until 1.0 it must require the minor version it was built
