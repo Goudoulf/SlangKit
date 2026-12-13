@@ -47,7 +47,7 @@ common=(
 
 case $variant in
   wasm64)
-    # slang.h counts every WebAssembly target as 32-bit.
+    # Before Slang 2026.16, slang.h counts every WebAssembly target as 32-bit.
     if git apply --check "$here/wasm64-pointer-size.patch" 2>/dev/null; then
       git apply "$here/wasm64-pointer-size.patch"
     fi

@@ -196,8 +196,9 @@ SlangKit as it is.
 
 Slang publishes no 64-bit WebAssembly libraries, so a renderer built with
 `-sMEMORY64`, such as VTK's 64-bit build, needs Slang built from source.
-`tools/slang/build-slang.sh` does that. It applies a one-line fix to
-`slang.h`, which otherwise treats every WebAssembly target as 32-bit:
+`tools/slang/build-slang.sh` does that. For Slang releases before 2026.16,
+which treat every WebAssembly target as 32-bit, it also applies a one-line
+fix to `slang.h`:
 
 ```sh
 source /path/to/emsdk/emsdk_env.sh
