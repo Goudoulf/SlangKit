@@ -129,12 +129,12 @@ On macOS, CMake downloads a Slang that SlangKit builds from the same Slang
 release, because Slang's own macOS libraries require macOS 26. It runs on
 macOS 11.0 and newer on arm64, and 10.15 and newer on x86_64.
 
-CI also builds SlangKit to WebAssembly with Emscripten 6.0.0 and runs the
-tests in node. That build links Slang's released WebAssembly libraries,
-which are 32-bit, single-threaded and use WebAssembly exceptions. A renderer
-built with `-sMEMORY64` needs a Slang built from source with
-`tools/slang/build-slang.sh`; see the README. Threaded builds are not
-supported yet.
+CI also builds SlangKit to WebAssembly with Emscripten 6.0.0, with 32-bit
+and with 64-bit memory, and runs the tests in node. The 32-bit build links
+Slang's released WebAssembly libraries. Slang publishes no 64-bit ones, so
+for a build with `-m64` or `-sMEMORY64`, CMake downloads libraries that
+SlangKit builds from the same Slang release. Both are single-threaded and
+use WebAssembly exceptions. Threaded builds are not supported yet.
 
 The JavaScript API of `slangkit.mjs` is new and may change in any release
 before 1.0.

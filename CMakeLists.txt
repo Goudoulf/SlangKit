@@ -61,6 +61,7 @@ if(SLANGKIT_USE_SLANG)
     set(_SLANG_SHA256_windows_aarch64 "d34469404f092b8ac9fd6b11fb6e1bd653ab03b9a8e5cbfb694707b3f08e7f75")
     set(_SLANG_SHA256_windows_x86_64  "fa1c9bcab2cdcd3626f7a1e250dd35d606c1b84745b64627f1dd63fca3746a70")
     set(_SLANG_SHA256_wasm_libs       "4ed3d21d6c64900c51f2bfc4c419633786a66450401144e1741e1d91645b5171")
+    set(_SLANG_SHA256_wasm64          "d705334cad036006ee73b7f78e941a00ce42b0ebdbf5e5b1c2400c7f07aea638")
 
     if(EMSCRIPTEN)
       set(_SLANG_OS "wasm")
@@ -77,16 +78,19 @@ if(SLANGKIT_USE_SLANG)
       set(_SLANG_ARCH "x86_64")
     endif()
     set(_SLANG_RELEASE_URL "https://github.com/shader-slang/slang/releases/download/v${_SLANG_VER}")
+    # Builds of the same Slang release that Slang does not publish, made by
+    # tools/slang/build-slang.sh.
+    set(_SLANGKIT_SLANG_RELEASE_URL
+      "https://github.com/sankhesh/SlangKit/releases/download/slang-v${_SLANG_VER}")
     # Slang's glibc 2.28 builds also run on older distributions.
     set(_SLANG_VARIANT "")
     if(_SLANG_OS STREQUAL "linux")
       set(_SLANG_VARIANT "-glibc-2.28")
     elseif(_SLANG_OS STREQUAL "macos")
-      # Slang's macOS builds require macOS 26. SlangKit publishes builds of the same release for
-      # macOS 11.0 (arm64) and 10.15 (x86_64), made by tools/slang/build-slang.sh.
+      # Slang's macOS builds require macOS 26. SlangKit's run on macOS 11.0 (arm64) and 10.15
+      # (x86_64).
       set(_SLANG_VARIANT "-slangkit")
-      set(_SLANG_RELEASE_URL
-        "https://github.com/sankhesh/SlangKit/releases/download/slang-v${_SLANG_VER}")
+      set(_SLANG_RELEASE_URL "${_SLANGKIT_SLANG_RELEASE_URL}")
     endif()
     set(_SLANG_ARCHIVE "slang-${_SLANG_VER}-${_SLANG_OS}-${_SLANG_ARCH}${_SLANG_VARIANT}.zip")
     set(SLANGKIT_SLANG_SHA256 "${_SLANG_SHA256_${_SLANG_OS}_${_SLANG_ARCH}}")
@@ -95,18 +99,31 @@ if(SLANGKIT_USE_SLANG)
       set(SLANGKIT_SLANG_SHA256 "${_SLANG_SHA256_wasm_libs}")
       if(NOT FETCHCONTENT_SOURCE_DIR_SLANG_DIST)
         include(CheckCXXSourceCompiles)
+        # The checks read predefined macros, so they compile without linking.
+        set(_SLANG_TRY_COMPILE_TARGET_TYPE "${CMAKE_TRY_COMPILE_TARGET_TYPE}")
+        set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
         check_cxx_source_compiles("
-          #if defined(__wasm64__) || defined(__EMSCRIPTEN_PTHREADS__)
+          #ifdef __EMSCRIPTEN_PTHREADS__
           #error
           #endif
-          int main() { return 0; }" SLANGKIT_WASM_FLAGS_MATCH_SLANG_RELEASE)
-        if(NOT SLANGKIT_WASM_FLAGS_MATCH_SLANG_RELEASE)
+          int main() { return 0; }" SLANGKIT_WASM_SINGLE_THREADED)
+        if(NOT SLANGKIT_WASM_SINGLE_THREADED)
           message(FATAL_ERROR
-            "Slang's released WebAssembly libraries are 32-bit and single-threaded, and this build "
-            "uses -sMEMORY64 or -pthread. For -sMEMORY64, build Slang with "
-            "tools/slang/build-slang.sh wasm64 ${_SLANG_VER} <dir> and set "
-            "FETCHCONTENT_SOURCE_DIR_SLANG_DIST=<dir>. Or set SLANGKIT_USE_SLANG=OFF to use "
-            "precompiled programs only.")
+            "Slang's WebAssembly libraries are single-threaded, and this build uses -pthread. "
+            "Set FETCHCONTENT_SOURCE_DIR_SLANG_DIST to a Slang built with -pthread, or set "
+            "SLANGKIT_USE_SLANG=OFF to use precompiled programs only.")
+        endif()
+        check_cxx_source_compiles("
+          #ifndef __wasm64__
+          #error
+          #endif
+          int main() { return 0; }" SLANGKIT_WASM64)
+        set(CMAKE_TRY_COMPILE_TARGET_TYPE "${_SLANG_TRY_COMPILE_TARGET_TYPE}")
+        # Slang's WebAssembly libraries are 32-bit. SlangKit's are built with -sMEMORY64.
+        if(SLANGKIT_WASM64)
+          set(_SLANG_ARCHIVE "slang-${_SLANG_VER}-wasm64-slangkit.zip")
+          set(SLANGKIT_SLANG_SHA256 "${_SLANG_SHA256_wasm64}")
+          set(_SLANG_RELEASE_URL "${_SLANGKIT_SLANG_RELEASE_URL}")
         endif()
       endif()
     endif()
