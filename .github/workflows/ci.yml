@@ -133,13 +133,24 @@ jobs:
           "${{ steps.prefix.outputs.path }}/bin/skc" tests/data/surface_host.slang --reflect --no-tint
 
   wasm:
-    name: WebAssembly
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: WebAssembly
+            flags: ""
+          - name: WebAssembly, 64-bit memory
+            flags: -m64
+            # emsdk 6.0.0 installs node 22, which needs a flag to run 64-bit WebAssembly.
+            node: node-24.7.0-64bit
     env:
       # The Emscripten that Slang builds its WebAssembly libraries with.
       EMSDK_VERSION: 6.0.0
-      CXXFLAGS: -Wall -Wextra -Werror
+      CXXFLAGS: -Wall -Wextra -Werror ${{ matrix.flags }}
+      LDFLAGS: ${{ matrix.flags }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -150,6 +161,13 @@ jobs:
             https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
           "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
           "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
+      - name: Install node 24
+        if: matrix.node
+        env:
+          NODE: ${{ matrix.node }}
+        run: |
+          "$RUNNER_TEMP/emsdk/emsdk" install "$NODE"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION" "$NODE"
       - name: Configure
         run: |
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"

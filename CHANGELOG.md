@@ -62,6 +62,10 @@ are in the Git history.
 - On macOS, SlangKit downloads its own build of the pinned Slang release,
   for macOS 11.0 on arm64 and 10.15 on x86_64. Slang's macOS builds require
   macOS 26.
+- A WebAssembly build with 64-bit memory (`-m64` or `-sMEMORY64`) downloads
+  SlangKit's 64-bit build of the pinned Slang release, which Slang does not
+  publish. It used to stop with an error unless given a Slang built from
+  source.
 - An install no longer includes Slang's unversioned library names
   (`libslang.so`, `libslang-compiler.so` and their macOS counterparts).
   SlangKit loads Slang by its versioned name, and Slang is not part of

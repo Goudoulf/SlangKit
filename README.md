@@ -195,30 +195,37 @@ renderer, because they end up in one WebAssembly module:
 - **Exceptions.** Slang's libraries use WebAssembly exceptions
   (`-fwasm-exceptions`) with the legacy encoding, which is Emscripten's
   default. `SlangKit::SlangKit` adds `-fwasm-exceptions` to the link.
-- **Memory model.** Slang's libraries are 32-bit and single-threaded.
-  Configuring with `-sMEMORY64` or `-pthread` stops with an error that says
-  how to supply a Slang built with those flags.
+- **Memory model.** Slang's libraries are single-threaded, so configuring
+  with `-pthread` stops with an error. CMake downloads 32-bit or 64-bit
+  libraries to match the build.
 - **Emscripten version.** Slang 2026.13.1 builds its libraries with
   Emscripten 6.0.0, and CI uses the same version.
 
 VTK's default WebAssembly build uses these same settings, so it can link
 SlangKit as it is.
 
-Slang publishes no 64-bit WebAssembly libraries, so a renderer built with
-`-sMEMORY64`, such as VTK's 64-bit build, needs Slang built from source.
-`tools/slang/build-slang.sh` does that. For Slang releases before 2026.16,
-which treat every WebAssembly target as 32-bit, it also applies a one-line
-fix to `slang.h`:
+Slang publishes only 32-bit WebAssembly libraries. For a build with 64-bit
+memory (`-m64`, or the older `-sMEMORY64`), such as VTK's 64-bit build,
+CMake downloads libraries that SlangKit builds from the same Slang release
+with `tools/slang/build-slang.sh`:
 
 ```sh
-source /path/to/emsdk/emsdk_env.sh
-tools/slang/build-slang.sh wasm64 2026.13.1 /path/to/slang-wasm64
 emcmake cmake -S . -B build-wasm64 -DCMAKE_BUILD_TYPE=Release \
-  "-DCMAKE_CXX_FLAGS=-sMEMORY64=1" "-DCMAKE_EXE_LINKER_FLAGS=-sMEMORY64=1" \
-  -DFETCHCONTENT_SOURCE_DIR_SLANG_DIST=/path/to/slang-wasm64
+  -DCMAKE_CXX_FLAGS=-m64 -DCMAKE_EXE_LINKER_FLAGS=-m64
 ```
 
-The build takes about 15 minutes, and every SlangKit test passes against it.
+The tests of a 64-bit build need node 24 or newer, and emsdk 6.0.0 installs
+node 22. `emsdk install node-24.7.0-64bit` followed by
+`emsdk activate 6.0.0 node-24.7.0-64bit` adds a newer one that `emcmake`
+then uses.
+
+For Slang releases before 2026.16, which treat every WebAssembly target as
+32-bit, the script also applies a one-line fix to `slang.h`. To build those
+libraries yourself, which takes about 15 minutes, run
+`tools/slang/build-slang.sh wasm64 2026.13.1 <dir>` after sourcing
+`emsdk_env.sh`, and configure SlangKit with
+`-DFETCHCONTENT_SOURCE_DIR_SLANG_DIST=<dir>`.
+
 Threaded builds (`-pthread`) are not covered yet.
 
 The compiler adds about 22 MB to the module, or 9.5 MB compressed with gzip.
