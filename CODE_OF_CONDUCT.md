@@ -66,40 +66,39 @@ The following are not tolerated in any SlangKit community space:
 ## Reporting a concern
 
 If you experience or witness behavior that violates this code of conduct,
-report it to the VTK Code of Conduct Committee at **ccc@vtk.org**, which
-handles reports for SlangKit.
+report it to Sankhesh Jhaveri, who maintains SlangKit, at
+**sankhesh.jhaveri@kitware.com**.
 
 Reports are handled confidentially. It helps to include:
 
-- Your contact information, so the committee can follow up.
+- Your contact information, so the maintainers can follow up.
 - The names or handles of the people involved, including any witnesses.
 - What happened, with links, screenshots or logs where available.
 - When and where it happened.
 - Any other context you think is relevant, including earlier incidents.
 
 You may report a concern even if you are unsure whether it is a violation;
-the committee would rather hear about it early than too late. Send reports
-about a committee member to **ccc_alternate@vtk.org**, so they can be
-handled without a conflict of interest. The members are listed in VTK's
-[CCC-Membership.md](https://gitlab.kitware.com/vtk/vtk/-/blob/master/CCC-Membership.md).
+the maintainers would rather hear about it early than too late. A concern
+about a maintainer can also go to GitHub, as described in
+[Reporting abuse or spam](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam).
 
 ## How reports are handled
 
-The committee will:
+The maintainers will:
 
 1. Acknowledge a report within 7 business days.
-2. Review it and gather any further information it needs, treating everyone
+2. Review it and gather any further information they need, treating everyone
    involved fairly and sharing details only with those who need them.
 3. Decide on a response, as described below, and tell the reporter the
    outcome, and the reported person as far as appropriate.
 
-Committee members recuse themselves from any case in which they have a
-conflict of interest. The committee keeps a confidential record of reports
-and outcomes, for consistency and to recognize patterns of behavior.
+A maintainer with a conflict of interest in a case takes no part in it. The
+maintainers keep a confidential record of reports and outcomes, for
+consistency and to recognize patterns of behavior.
 
 ## Enforcement
 
-The committee applies these steps with judgment about the specifics of each
+The maintainers apply these steps with judgment about the specifics of each
 case. A serious or repeated violation may skip directly to a later step.
 
 1. **Correction.** A private, written explanation of why the behavior was
@@ -114,13 +113,13 @@ case. A serious or repeated violation may skip directly to a later step.
 ## Appeals
 
 Anyone subject to an enforcement action may appeal by writing to
-**ccc_alternate@vtk.org** within 60 days of being notified. Where possible,
-committee members who were not involved in the original decision review the
-appeal. The committee responds with its decision and its reasons.
+**sankhesh.jhaveri@kitware.com** within 60 days of being notified. Where
+possible, maintainers who were not involved in the original decision review
+the appeal. The maintainers respond with their decision and its reasons.
 
 ## Confidentiality
 
-The committee protects the identity of reporters and keeps the details of a
+The maintainers protect the identity of reporters and keep the details of a
 report confidential, sharing them only as needed to investigate and resolve
 it, or where the law or someone's safety requires it.
 
