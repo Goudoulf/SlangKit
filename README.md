@@ -131,7 +131,9 @@ plane.
 
 SlangKit needs CMake 3.21 or newer and a C++17 compiler. It looks for Slang
 with `find_package(Slang)`; if that fails, CMake downloads the Slang 2026.13.1
-release and verifies its SHA-256 hash. Prebuilt Slang is available for the
+release and verifies its SHA-256 hash. On macOS it downloads SlangKit's own
+build of that release, which runs on macOS 11.0 (arm64) and 10.15 (x86_64),
+where Slang's requires macOS 26. Prebuilt Slang is available for the
 platforms CI builds and tests on every pull request:
 
 | Platform | Architectures | Compiler in CI |

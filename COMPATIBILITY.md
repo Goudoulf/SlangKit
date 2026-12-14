@@ -125,6 +125,10 @@ UndefinedBehaviorSanitizer with Clang.
 On Linux the downloaded Slang needs glibc 2.28 or newer. Release archives
 are built against that glibc as well.
 
+On macOS, CMake downloads a Slang that SlangKit builds from the same Slang
+release, because Slang's own macOS libraries require macOS 26. It runs on
+macOS 11.0 and newer on arm64, and 10.15 and newer on x86_64.
+
 CI also builds SlangKit to WebAssembly with Emscripten 6.0.0 and runs the
 tests in node. That build links Slang's released WebAssembly libraries,
 which are 32-bit, single-threaded and use WebAssembly exceptions. A renderer
@@ -138,10 +142,8 @@ before 1.0.
 The minimum requirements are CMake 3.21 and a C++17 compiler.
 
 The Python package needs Python 3.9 or newer. Its wheels follow the
-platforms above: glibc 2.28 on Linux, and on macOS the version Slang's
-prebuilt libraries require, which is macOS 26 for Slang 2026.13.1. Built
-against a Slang from `tools/slang/build-slang.sh`, they support macOS 11.0
-on arm64 and 10.15 on x86_64.
+platforms above: glibc 2.28 on Linux, macOS 11.0 on arm64 and macOS 10.15
+on x86_64.
 
 A wheel that links against the SlangKit in the `slangkit` package depends on
 its ABI, so until 1.0 it must require the minor version it was built
