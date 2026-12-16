@@ -99,6 +99,19 @@ public struct VolumeSample
     public float  opacity    = 0.f;
 };
 
+public struct VolumeScatter
+{
+    public VolumeSample sample;
+    public uint   lightIndex     = 0u;
+    public float3 lightDirection = float3(0.f, 0.f, 1.f);
+    public float3 viewDirection  = float3(0.f, 0.f, 1.f);
+    public float  cosine         = -1.f;
+    public float  anisotropy     = 0.f;
+    public uint   order          = 0u;
+    public float  transmittance  = 1.f;
+    public float  phase          = 1.f;
+};
+
 public interface IVolumeSampler
 {
     associatedtype Cursor;
@@ -176,6 +189,8 @@ public interface IVolumeShaderHooks
     void opacity(inout VolumeSample s) {}
 
     void color(inout VolumeSample s) {}
+
+    void scatter(inout VolumeScatter s) {}
 
     void lit(inout VolumeSample s) {}
 
@@ -380,6 +395,35 @@ public void accumulateLight(inout LightSums sums, VolumeLight light, float3 norm
 public float3 shadeLights(VolumeMaterial m, float3 color, LightSums sums)
 {
     return m.ambient * sums.ambient + m.diffuse * sums.diffuse * color + m.specular * sums.specular;
+}
+
+public float henyeyGreenstein(float cosine, float anisotropy)
+{
+    float squared = anisotropy * anisotropy;
+    float spread  = max(1.f + squared - 2.f * anisotropy * cosine, 1.0e-6f);
+    return (1.f - squared) / (spread * sqrt(spread));
+}
+
+public VolumeScatter volumeScatter(VolumeSample s, uint lightIndex, float3 lightDirection,
+                                   float3 viewDirection, float anisotropy)
+{
+    VolumeScatter c  = VolumeScatter();
+    c.sample         = s;
+    c.lightIndex     = lightIndex;
+    c.lightDirection = lightDirection;
+    c.viewDirection  = viewDirection;
+    c.cosine         = -dot(lightDirection, viewDirection);
+    c.anisotropy     = anisotropy;
+    c.phase          = henyeyGreenstein(c.cosine, anisotropy);
+    return c;
+}
+
+public float scatterLight<U : IVolumeShaderHooks>(U user, inout VolumeScatter c)
+{
+    user.scatter(c);
+    c.phase         = max(c.phase, 0.f);
+    c.transmittance = clamp(c.transmittance, 0.f, 1.f);
+    return c.phase * c.transmittance;
 }
 
 public float3 centralDifferences<S : IVolumeSampler>(S sampler, S.Cursor c, float3 texCoord,
