@@ -1,8 +1,9 @@
 # Copyright 2026 Sankhesh Jhaveri
 # SPDX-License-Identifier: BSD-3-Clause
 
-# Compiles every example on the playground page against the page's program, and checks that each
-# preset value in site/examples/index.json names a parameter the example declares.
+# Compiles every example on the playground page against the page's program for the hooks it
+# implements, and checks that each preset value in site/examples/index.json names a parameter the
+# example declares.
 
 string(REPLACE "|" ";" _tool "${EMULATOR}")
 list(APPEND _tool "${TOOL}")
@@ -14,15 +15,21 @@ math(EXPR _last "${_count} - 1")
 set(_problems "")
 foreach(_i RANGE ${_last})
   string(JSON _file GET "${_index}" ${_i} file)
-  file(STRINGS "${SITE}/examples/${_file}" _declaration REGEX "struct [A-Za-z0-9_]+ *: *IShaderHooks")
-  if(NOT _declaration MATCHES "struct ([A-Za-z0-9_]+)")
-    string(APPEND _problems "${_file}: no struct implements IShaderHooks\n")
+  file(STRINGS "${SITE}/examples/${_file}" _declaration
+    REGEX "struct [A-Za-z0-9_]+ *: *I(Volume)?ShaderHooks")
+  if(NOT _declaration MATCHES "struct ([A-Za-z0-9_]+) *: *(I[A-Za-z]+)")
+    string(APPEND _problems "${_file}: no struct implements IShaderHooks or IVolumeShaderHooks\n")
     continue()
   endif()
   set(_type "${CMAKE_MATCH_1}")
+  set(_hooks "${CMAKE_MATCH_2}")
+  set(_program host.slang)
+  if(_hooks STREQUAL "IVolumeShaderHooks")
+    set(_program volume.slang)
+  endif()
   execute_process(
-    COMMAND ${_tool} "${SITE}/host.slang" -e vertexMain -e fragmentMain
-      -m "${SITE}/examples/${_file}" -s IShaderHooks=${_type} --schema -
+    COMMAND ${_tool} "${SITE}/${_program}" -e vertexMain -e fragmentMain
+      -m "${SITE}/examples/${_file}" -s ${_hooks}=${_type} --schema -
       -o "${WORK}/${_file}.wgsl"
     RESULT_VARIABLE _result OUTPUT_VARIABLE _schema ERROR_VARIABLE _error)
   if(NOT _result EQUAL 0)

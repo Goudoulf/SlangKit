@@ -26,9 +26,10 @@
       <p>
         A renderer owns its shader program. A user writes a small
         <a href="https://shader-slang.org">Slang</a> module that changes one part of it: the color,
-        the normal, which fragments are drawn, how the vertices move. SlangKit compiles the two
-        together to WGSL or SPIR-V and reflects the user's parameters, so the renderer can bind them
-        and draw controls for them without knowing anything about the module in advance.
+        the normal, which fragments are drawn, how the vertices move, how a volume scatters light.
+        SlangKit compiles the two together to WGSL or SPIR-V and reflects the user's parameters, so
+        the renderer can bind them and draw controls for them without knowing anything about the
+        module in advance.
       </p>
       <p>
         Everything below runs in your browser, the Slang compiler included. Pick an example or edit
@@ -156,6 +157,14 @@ hookBlock.hooks.lit(f);</code></pre>
                 {"name": "Label", "arguments": ["Amount"]}]}</code></pre>
         </li>
       </ol>
+      <p class="aside">
+        The examples marked <em>volume</em> are for a second renderer on this page, which marches
+        a cloud with <code>marchVolume()</code> from <code>slangkit_volume</code>. Its interface
+        is <code>IVolumeShaderHooks</code>, and the page picks the renderer by the interface a
+        module implements. <code>scatter()</code> is the hook of the phase function. It runs for
+        each light on each sample, and may change how much of the light the sample turns toward
+        the eye and how much of it gets there.
+      </p>
       <p class="aside">
         SlangKit is shared by VTK's WebGPU backend and anari-webgpu. The shared Slang modules,
         <code>slangkit_shading</code>, <code>slangkit_surface</code> and the others, are the same
