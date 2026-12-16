@@ -51,20 +51,24 @@
         <div class="pane-head">
           <h2>The renderer</h2>
           <div class="view-options">
-            <label>Lighting
+            <label data-program="surface">Lighting
               <select id="lighting">
                 <option value="PhongLighting">Phong</option>
                 <option value="LambertLighting">Lambert</option>
                 <option value="CookTorranceLighting">Cook-Torrance</option>
               </select>
             </label>
-            <label>Shape
+            <label data-program="surface">Shape
               <select id="geometry">
                 <option value="sphere">Sphere</option>
                 <option value="torus">Torus</option>
               </select>
             </label>
-            <label class="check"><input id="spin" type="checkbox" checked> Spin</label>
+            <label data-program="volume" hidden>Anisotropy
+              <input id="anisotropy" type="range" min="-0.9" max="0.9" step="0.01" value="0.7">
+              <output id="anisotropy-value">0.70</output>
+            </label>
+            <label class="check"><input id="spin" type="checkbox" checked> <span id="spin-label">Spin</span></label>
           </div>
         </div>
         <div class="view-frame">
