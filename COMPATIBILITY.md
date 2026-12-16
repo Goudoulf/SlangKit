@@ -81,9 +81,13 @@ import slangkit_shading;
 
 void requireShadingInterface()
 {
-  static_assert(kShadingInterfaceVersion == 3, "written for shading interface 3");
+  static_assert(kShadingInterfaceVersion >= 3, "needs shading interface 3");
 }
 ```
+
+`>=` asks for what a version added and keeps compiling when a later one adds
+more. `==` also stops at a version that changes what an implementation
+computes, and at one that only adds.
 
 ## Slang
 
