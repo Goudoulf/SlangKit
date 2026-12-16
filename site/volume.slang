@@ -95,7 +95,7 @@ struct Droplets : ITransferFunction
     float3 color(uint component, float normalized) { return float3(0.97f); }
 };
 
-// What the march and the light both see of the cloud at a point, before any hook.
+// What the light sees of the cloud at a point, before any hook.
 VolumeSample cloudSample(float3 texCoord, float step)
 {
     VolumeSample s = VolumeSample();
@@ -138,17 +138,16 @@ struct Sunlit : IVolumeHooks
 
     override bool shades() { return true; }
 
-    override float3 shade(float3 color, float3 texCoord, float3 gradient)
+    // The march's own sample, so scatter() sees where the sample is along the ray and the
+    // opacity that opacity() left it.
+    override float3 shadeSample(VolumeSample s, float3 normal)
     {
         float3 toLight = normalize(scene.lightDirection.xyz);
-
-        VolumeSample s = cloudSample(texCoord, kStep);
-        s.color        = color;
 
         // Light that has scattered more than once has lost its direction and gets further into
         // the cloud. Each order stands for that with half the anisotropy, a thinner cloud and
         // half the weight of the one before. scatter() runs on every one of them.
-        float through  = lightReaching(texCoord, toLight);
+        float through  = lightReaching(s.texCoord, toLight);
         float weight   = 1.f;
         float sunlight = 0.f;
         for (uint order = 0u; order < kOrders; order++) {
@@ -159,7 +158,7 @@ struct Sunlit : IVolumeHooks
             weight *= 0.5f;
             through = sqrt(through);
         }
-        float3 radiance = color * (kSunlight * sunlight / kOrderWeights + kSkylight);
+        float3 radiance = s.color * (kSunlight * sunlight / kOrderWeights + kSkylight);
         return 1.f - exp(-radiance);
     }
 };
