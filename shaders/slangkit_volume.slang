@@ -173,6 +173,12 @@ public interface IVolumeHooks
 
     float3 shade(float3 color, float3 texCoord, float3 gradient) { return color; }
 
+    // The same with the whole sample, which is what the march calls: `s` is the sample as the
+    // color() hook left it and `normal` the gradient to light it by. A renderer that needs more
+    // of the sample than shade() is handed, such as one that hands it to volumeScatter(),
+    // overrides this instead.
+    float3 shadeSample(VolumeSample s, float3 normal) { return shade(s.color, s.texCoord, normal); }
+
     uint isoValueCount() { return 0u; }
 
     float isoValue(uint i) { return 0.f; }
@@ -492,7 +498,7 @@ public float4 classifyAt<S : IVolumeSampler, T : ITransferFunction, H : IVolumeH
         }
         user.color(s);
         if (shades)
-            s.color = hooks.shade(s.color, s.texCoord, normal);
+            s.color = hooks.shadeSample(s, normal);
         user.lit(s);
     }
     return float4(s.color, opacity);
@@ -725,7 +731,7 @@ VolumeResult marchSamples<S : IVolumeSampler, T : ITransferFunction, M : IMacroc
                 float3 normal = m.normalFromOpacity
                     ? opacityGradient(sampler, tf, c, texCoord, component)
                     : gradient;
-                s.color = hooks.shade(s.color, texCoord, normal);
+                s.color = hooks.shadeSample(s, normal);
             }
             user.lit(s);
             float3 sampleColor = s.color;
