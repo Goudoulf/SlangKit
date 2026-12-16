@@ -51,9 +51,11 @@ are in the Git history.
   with `volumeScatter()` and calls `scatterLight()`, which runs the hook on
   the phase function's value and the light's transmittance.
   `henyeyGreenstein()` is the default phase function.
+  `marchVolume()` shades through `IVolumeHooks::shadeSample()`, which is
+  handed the `VolumeSample` and by default calls `shade()` as before.
   `kVolumeInterfaceVersion` is now 4, so a renderer that calls
-  `scatterLight()` can require a module that has it. The hook has a default:
-  existing modules compile and compute what they did.
+  `scatterLight()` can require a module that has it. Both additions have
+  defaults: existing modules and renderers compile and compute what they did.
 - The playground page has a second renderer, a volume ray caster, with
   examples for `IVolumeShaderHooks`.
 

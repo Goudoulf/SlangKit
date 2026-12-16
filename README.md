@@ -105,8 +105,12 @@ the color only: what they write to `opacity` is not used.
 march computed one for lighting or for gradient opacity, and zero otherwise.
 
 `marchVolume()` leaves the lighting of a sample to the renderer's
-`IVolumeHooks::shade()`, so `scatter()` is the one hook the renderer calls
-itself. A renderer that scatters light through a volume builds a
+`IVolumeHooks`, so `scatter()` is the one hook the renderer calls itself. The
+march calls `IVolumeHooks::shadeSample()` with the `VolumeSample` as `color()`
+left it and the gradient to light it by. Its default calls `shade()` with the
+color, the texture coordinate and that gradient, which is all that gradient
+shading needs; a renderer that scatters overrides `shadeSample()` to have the
+sample itself. There it builds a
 `VolumeScatter` for each light with `volumeScatter()`: the sample, the unit
 directions from it to the light and to the eye, and the anisotropy of the
 renderer's own phase function. `cosine` is the cosine of the angle the light
