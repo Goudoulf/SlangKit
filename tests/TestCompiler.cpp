@@ -740,6 +740,26 @@ void testHostHooks(slangkit::Compiler& compiler)
     std::printf("%s", d.diagnostics.c_str());
 }
 
+void testVolumeHooks(slangkit::Compiler& compiler)
+{
+  const std::string host = readFile(SLANGKIT_SOURCE_DIR "/tests/data/volume_host.slang");
+  const std::vector<std::string> entry = { "fragmentScattered" };
+  slangkit::Artifact plain = compiler.compileSource(host, entry, {});
+
+  slangkit::CompileOptions o;
+  o.modules = { readFile(SLANGKIT_SOURCE_DIR "/tests/data/volume_hooks.slang") };
+  o.specializations = { { "IVolumeShaderHooks", "Lobes" } };
+  slangkit::Artifact a = compiler.compileSource(host, entry, o);
+  const auto* block = byName(a, "hookBlock");
+  check(plain && !byName(plain, "hookBlock") && a && block && field(block, "hooks.back") &&
+      a.wgsl.find("0.4375") != std::string::npos && plain.wgsl.find("0.4375") == std::string::npos,
+    "scatterLight() calls the scatter() hook on the phase and transmittance of a light");
+  if (!plain)
+    std::printf("%s", plain.diagnostics.c_str());
+  if (!a)
+    std::printf("%s", a.diagnostics.c_str());
+}
+
 void testLibrarySources()
 {
   using slangkit::Compiler;
@@ -1136,6 +1156,7 @@ int main()
     testStageInterfaces(compiler);
     testHooks(compiler);
     testHostHooks(compiler);
+    testVolumeHooks(compiler);
     testCache();
     testReproducer();
   }

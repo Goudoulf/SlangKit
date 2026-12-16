@@ -19,6 +19,10 @@ struct Params
     float    valueScale;
     float    cellSize;
     float    emptyThreshold;
+    float4   lightDirection;
+    float4   viewDirection;
+    float    anisotropy;
+    float    lightReaching;
 };
 
 [vk::binding(0, 0)] ConstantBuffer<Params>   params;
@@ -89,6 +93,22 @@ struct Headlight : IVolumeHooks
     }
 };
 
+struct Scattered : IVolumeHooks
+{
+    override bool shades() { return true; }
+    override float3 shade(float3 color, float3 texCoord, float3 gradient)
+    {
+        VolumeSample s  = VolumeSample();
+        s.texCoord      = texCoord;
+        s.gradient      = gradient;
+        s.color         = color;
+        VolumeScatter c = volumeScatter(s, 0u, normalize(params.lightDirection.xyz),
+                                        normalize(params.viewDirection.xyz), params.anisotropy);
+        c.transmittance = params.lightReaching;
+        return scatterLight(hookBlock.hooks, c) * color;
+    }
+};
+
 struct TableExtremes : IOpacityExtremes
 {
     float2 extremes(uint function, uint level, uint entry) { return extremeTable[level * 1024u + entry]; }
@@ -132,6 +152,16 @@ float4 fragmentPlain(float4 position : SV_Position) : SV_Target
 {
     VolumeResult r = marchVolume(WholeVolume(), TableTransfer(), NoMacrocells(),
                                  DefaultVolumeHooks(), rayAt(position), marchAt(position));
+    return r.color;
+}
+
+[shader("fragment")]
+float4 fragmentScattered(float4 position : SV_Position) : SV_Target
+{
+    VolumeResult r = marchVolume(WholeVolume(), TableTransfer(), NoMacrocells(), Scattered(),
+                                 hookBlock.hooks, rayAt(position), marchAt(position));
+    if (!r.covered)
+        discard;
     return r.color;
 }
 
