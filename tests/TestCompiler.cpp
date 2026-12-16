@@ -754,6 +754,14 @@ void testVolumeHooks(slangkit::Compiler& compiler)
   check(plain && !byName(plain, "hookBlock") && a && block && field(block, "hooks.back") &&
       a.wgsl.find("0.4375") != std::string::npos && plain.wgsl.find("0.4375") == std::string::npos,
     "scatterLight() calls the scatter() hook on the phase and transmittance of a light");
+
+  // The host overrides shadeSample() alone: once defined, and called where the march composites
+  // a sample and where it classifies one of an isosurface or a slice.
+  size_t calls = 0;
+  for (size_t at = plain.wgsl.find("Scattered_shadeSample"); at != std::string::npos;
+       at = plain.wgsl.find("Scattered_shadeSample", at + 1))
+    ++calls;
+  check(calls == 3, "marchVolume() hands shadeSample() the sample wherever it shades one");
   if (!plain)
     std::printf("%s", plain.diagnostics.c_str());
   if (!a)

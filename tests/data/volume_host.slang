@@ -96,16 +96,12 @@ struct Headlight : IVolumeHooks
 struct Scattered : IVolumeHooks
 {
     override bool shades() { return true; }
-    override float3 shade(float3 color, float3 texCoord, float3 gradient)
+    override float3 shadeSample(VolumeSample s, float3 normal)
     {
-        VolumeSample s  = VolumeSample();
-        s.texCoord      = texCoord;
-        s.gradient      = gradient;
-        s.color         = color;
         VolumeScatter c = volumeScatter(s, 0u, normalize(params.lightDirection.xyz),
                                         normalize(params.viewDirection.xyz), params.anisotropy);
         c.transmittance = params.lightReaching;
-        return scatterLight(hookBlock.hooks, c) * color;
+        return scatterLight(hookBlock.hooks, c) * s.color;
     }
 };
 
