@@ -23,7 +23,8 @@ instructions; this page lists what a review should catch.
 - A change to a shared Slang interface or context struct that can break an
   existing implementation, or change what it computes, must increment that
   module's `k*InterfaceVersion`. Adding a method with a default
-  implementation does not.
+  implementation does not have to, unless a renderer needs the constant to
+  require the addition.
 - Removed or renamed API, `skc` options, environment variables, schema fields
   and installed files need a line in `CHANGELOG.md`. If the author left it
   out, say what the line should be; a maintainer can add it.
