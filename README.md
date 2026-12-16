@@ -72,7 +72,7 @@ them to a directory for editors and other tools.
 | `slangkit_shading` | `IMaterial`, `ILightingModel`, `INormalModifier`, `ISurfaceOutput`, `IVertexModifier`, their sample structs, and defaults: `HostDrivenMaterial`, `PhongLighting`, `LambertLighting`, `CookTorranceLighting`, `GeometricNormal`, `StandardOutput`, `IdentityVertex` |
 | `slangkit_hooks` | `IShaderHooks` (`vertex`, `position`, `clip`, `color`, `normal`, `shadow`, `lit`, `output`, each a no-op unless overridden), `VertexContext`, `FragmentContext`, `ShadowContext`, `DefaultHooks`, `HookBlock<H>` |
 | `slangkit_surface` | `ISurfaceSource` and the shading sequence both renderers share: `shadeVertex()`, `shadeSurface()` |
-| `slangkit_volume` | `IVolumeSampler`, `ITransferFunction`, `IMacrocells`, `IVolumeHooks` and `marchVolume()`, a single volume ray march with every blend mode, empty-space skipping and intensity projection pruning; `IVolumeShaderHooks` (`clip`, `opacity`, `color`, `lit`, `output`, each a no-op unless overridden), `VolumeSample`, `DefaultVolumeShaderHooks` and `VolumeHookBlock<H>`, with which a user's module changes the samples of the march; plus ray setup, opacity correction, VTK's volume lighting and `classifyCell()` for macrocell classification |
+| `slangkit_volume` | `IVolumeSampler`, `ITransferFunction`, `IMacrocells`, `IVolumeHooks` and `marchVolume()`, a single volume ray march with every blend mode, empty-space skipping and intensity projection pruning; `IVolumeShaderHooks` (`clip`, `opacity`, `color`, `scatter`, `lit`, `output`, each a no-op unless overridden), `VolumeSample`, `VolumeScatter`, `DefaultVolumeShaderHooks` and `VolumeHookBlock<H>`, with which a user's module changes the samples of the march; `henyeyGreenstein()`, `volumeScatter()` and `scatterLight()` for the light a sample scatters toward the eye; plus ray setup, opacity correction, VTK's volume lighting and `classifyCell()` for macrocell classification |
 | `slangkit_intersect` | `Ray`, `Hit`, `pixelToNdc()` and `unprojectRay()`, which builds a ray through a pixel from the near to the far plane; closest-hit `intersectSphere()`, `intersectCone()`, `intersectDisc()`, `intersectCappedCone()` and `intersectCurveSegment()` for ray-cast spheres, cylinders, cones and tubes |
 | `slangkit_attributes` | `[Range]` and `[Label]`, which reach the parameter schema without changing the shader |
 | `slangkit_core` | `PI`, Reinhard tone mapping and gamma helpers |
@@ -87,6 +87,7 @@ each and calls the user's hooks on a `VolumeSample`:
 | `clip()` | Before a sample is read, in every blend mode; `false` skips it | — |
 | `opacity()` | After the opacity transfer function, before the opacity is corrected for the step | `opacity` |
 | `color()` | After the color transfer function, on samples that are not transparent | `color` |
+| `scatter()` | For each light on a sample, in a renderer that lights with `scatterLight()` | `VolumeScatter.phase` and `transmittance` |
 | `lit()` | After lighting | `color` |
 | `output()` | Once per ray that the volume covers | `VolumeResult.color` |
 
@@ -102,6 +103,25 @@ samples it rejects. `color()` and `lit()` change
 the color only: what they write to `opacity` is not used.
 `VolumeSample.gradient` is the scalar gradient when the
 march computed one for lighting or for gradient opacity, and zero otherwise.
+
+`marchVolume()` leaves the lighting of a sample to the renderer's
+`IVolumeHooks::shade()`, so `scatter()` is the one hook the renderer calls
+itself. A renderer that scatters light through a volume builds a
+`VolumeScatter` for each light with `volumeScatter()`: the sample, the unit
+directions from it to the light and to the eye, and the anisotropy of the
+renderer's own phase function. `cosine` is the cosine of the angle the light
+turns through to reach the eye, 1 where it carries straight on. `phase` is how
+much of the light the sample sends that way, relative to a medium that scatters
+evenly in all directions. It starts as `henyeyGreenstein()` of the two, which
+is the Henyey-Greenstein phase function times 4π, so it is 1 at an anisotropy
+of 0. The renderer sets `transmittance`, the fraction of the light that reaches
+the sample, and calls `scatterLight()`. That runs the hook and returns `phase`
+times `transmittance`, with `phase` kept at 0 or above and `transmittance`
+between 0 and 1. A user's module can replace the phase function, or deepen,
+lift or drop the shadows inside the volume. A renderer that stands in for light
+scattered more than once calls `scatterLight()` again with `order` 1 and up,
+which tells a module those apart from light that comes straight from the
+source.
 
 A light reaches a lighting model as `LightSample.irradiance`, the
 irradiance in W/m² on a surface facing it. A lighting model multiplies it by
