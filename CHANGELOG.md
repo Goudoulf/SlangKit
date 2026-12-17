@@ -46,6 +46,18 @@ are in the Git history.
 - A `shadow()` hook in `IShaderHooks`, which `shadeSurface()` runs on each
   light's `ShadowContext` from `ISurfaceSource::shadow()`.
   `kHooksInterfaceVersion` and `kSurfaceInterfaceVersion` are now 2.
+- A `scatter()` hook in `IVolumeShaderHooks`, for the light a volume sample
+  scatters toward the eye. A renderer builds a `VolumeScatter` for each light
+  with `volumeScatter()` and calls `scatterLight()`, which runs the hook on
+  the phase function's value and the light's transmittance.
+  `henyeyGreenstein()` is the default phase function.
+  `marchVolume()` shades through `IVolumeHooks::shadeSample()`, which is
+  handed the `VolumeSample` and by default calls `shade()` as before.
+  `kVolumeInterfaceVersion` is now 4, so a renderer that calls
+  `scatterLight()` can require a module that has it. Both additions have
+  defaults: existing modules and renderers compile and compute what they did.
+- The playground page has a second renderer, a volume ray caster, with
+  examples for `IVolumeShaderHooks`.
 
 ### Changed
 

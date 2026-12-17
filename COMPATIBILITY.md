@@ -68,7 +68,10 @@ A constant is incremented when a change can stop an existing implementation
 from compiling or change what it computes: a renamed or removed method, a
 changed context field, or a changed meaning such as the units of
 `LightSample.irradiance`. Adding a method with a default implementation, or a
-new function, does not increment it.
+new function, stops nothing from compiling and does not have to increment it.
+It is incremented when a renderer needs to tell whether the addition is there:
+a renderer that calls `scatterLight()` to run the `scatter()` hook requires
+`kVolumeInterfaceVersion` 4.
 
 A renderer or a user module can check a constant at compile time. Slang
 accepts `static_assert` inside a function body:
@@ -78,9 +81,13 @@ import slangkit_shading;
 
 void requireShadingInterface()
 {
-  static_assert(kShadingInterfaceVersion == 3, "written for shading interface 3");
+  static_assert(kShadingInterfaceVersion >= 3, "needs shading interface 3");
 }
 ```
+
+`>=` asks for what a version added and keeps compiling when a later one adds
+more. `==` also stops at a version that changes what an implementation
+computes, and at one that only adds.
 
 ## Slang
 

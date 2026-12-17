@@ -1,18 +1,40 @@
 // Copyright 2026 Sankhesh Jhaveri
 // SPDX-License-Identifier: BSD-3-Clause
 
-// The playground plays the part of a renderer: it owns host.slang and the scene, and lets the
-// user's module change the shading through the IShaderHooks insertion points. Every layout it
-// binds and every control it draws comes from SlangKit's reflection.
+// The playground plays the part of two renderers. One owns host.slang and a mesh, and lets the
+// user's module change the shading through the IShaderHooks insertion points. The other owns
+// volume.slang and a cloud, and does the same through IVolumeShaderHooks. The module says which
+// one it is for by the interface it implements. Every layout the page binds and every control it
+// draws comes from SlangKit's reflection.
 
 const $ = (id) => document.getElementById(id);
 
+const programs = {
+  surface: {
+    file: "host.slang",
+    hooks: "IShaderHooks",
+    defaults: "DefaultHooks",
+    hostOwned: ["scene", "shading"],
+    view: { yaw: 0.5, pitch: 0.3, distance: 3.3 },
+  },
+  volume: {
+    file: "volume.slang",
+    hooks: "IVolumeShaderHooks",
+    defaults: "DefaultVolumeShaderHooks",
+    hostOwned: ["scene"],
+    view: { yaw: 0.5, pitch: 0.06, distance: 2.2 },
+  },
+};
+
 const state = {
-  host: "",
+  hosts: {},
+  program: "surface",
+  pending: null,
   examples: [],
   example: null,
   lighting: "PhongLighting",
   geometry: "sphere",
+  anisotropy: 0.7,
   values: {},
   result: null,
   hookBlock: null,
@@ -20,9 +42,7 @@ const state = {
   busy: false,
   queued: false,
   nextId: 0,
-  yaw: 0.5,
-  pitch: 0.3,
-  distance: 3.3,
+  ...programs.surface.view,
   spin: 0,
   spinning: true,
   clock: performance.now(),
@@ -160,7 +180,18 @@ async function initGpu() {
   const format = navigator.gpu.getPreferredCanvasFormat();
   context.configure({ device, format, alphaMode: "opaque" });
   device.lost.then((info) => setStatus(`The GPU device was lost: ${info.message}`, "error"));
-  return { device, context, format, canvas, pipeline: null, groups: [], buffers: new Map(), mesh: null, depth: null };
+  return {
+    device,
+    context,
+    format,
+    canvas,
+    program: "surface",
+    pipeline: null,
+    groups: [],
+    buffers: new Map(),
+    mesh: null,
+    depth: null,
+  };
 }
 
 function uploadGeometry() {
@@ -178,7 +209,7 @@ function uploadGeometry() {
   };
 }
 
-async function buildPipeline(result) {
+async function buildPipeline(result, program) {
   const device = gpu.device;
   const module = device.createShaderModule({ code: result.wgsl, label: "SlangKit output" });
   const info = await module.getCompilationInfo();
@@ -206,27 +237,31 @@ async function buildPipeline(result) {
       })
     );
 
+  // The volume program draws one triangle over the view and finds its own rays, so it has no
+  // vertex buffers and nothing to test depth against.
+  const volume = program === "volume";
+  const mesh = [
+    {
+      arrayStride: 32,
+      attributes: [
+        { shaderLocation: 0, offset: 0, format: "float32x3" },
+        { shaderLocation: 1, offset: 12, format: "float32x3" },
+        { shaderLocation: 2, offset: 24, format: "float32x2" },
+      ],
+    },
+  ];
   let pipeline;
   try {
     pipeline = await device.createRenderPipelineAsync({
       layout: device.createPipelineLayout({ bindGroupLayouts: layouts }),
-      vertex: {
-        module,
-        entryPoint: "vertexMain",
-        buffers: [
-          {
-            arrayStride: 32,
-            attributes: [
-              { shaderLocation: 0, offset: 0, format: "float32x3" },
-              { shaderLocation: 1, offset: 12, format: "float32x3" },
-              { shaderLocation: 2, offset: 24, format: "float32x2" },
-            ],
-          },
-        ],
-      },
+      vertex: { module, entryPoint: "vertexMain", buffers: volume ? [] : mesh },
       fragment: { module, entryPoint: "fragmentMain", targets: [{ format: gpu.format }] },
       primitive: { topology: "triangle-list", cullMode: "none" },
-      depthStencil: { format: "depth24plus", depthWriteEnabled: true, depthCompare: "less" },
+      depthStencil: {
+        format: "depth24plus",
+        depthWriteEnabled: !volume,
+        depthCompare: volume ? "always" : "less",
+      },
     });
   } catch (error) {
     return { ok: false, message: `WebGPU could not build the pipeline: ${error.message}` };
@@ -244,6 +279,7 @@ async function buildPipeline(result) {
       }),
     })
   );
+  gpu.program = program;
   gpu.pipeline = pipeline;
   gpu.groups = groups;
   gpu.buffers = buffers;
@@ -253,7 +289,8 @@ async function buildPipeline(result) {
 
 function resize() {
   const canvas = gpu.canvas;
-  const scale = Math.min(window.devicePixelRatio || 1, 2);
+  // Every pixel of the cloud is a ray march, so it is drawn at a lower pixel density than the mesh.
+  const scale = Math.min(window.devicePixelRatio || 1, gpu.program === "volume" ? 1.5 : 2);
   const width = Math.max(1, Math.round(canvas.clientWidth * scale));
   const height = Math.max(1, Math.round(canvas.clientHeight * scale));
   if (canvas.width !== width || canvas.height !== height || !gpu.depth) {
@@ -281,22 +318,15 @@ function frame(now) {
     state.distance * Math.sin(state.pitch),
     state.distance * Math.cos(state.pitch) * Math.cos(state.yaw),
   ];
-  const view = lookAt(eye, [0, 0, 0], [0, 1, 0]);
-  const modelToView = multiply(view, rotationY(state.spin));
-  const modelToClip = multiply(perspective(0.75, aspect, 0.1, 20), modelToView);
-
-  const sceneValues = {
-    modelToClip,
-    modelToView,
-    lightDirection: [0.45, 0.65, 0.62, 0],
-    baseColor: [0.78, 0.78, 0.8, 1],
-    specular: [0.45, 0.45, 0.45, 40],
-  };
+  const volume = gpu.program === "volume";
+  const sceneValues = volume ? volumeScene(eye, aspect) : surfaceScene(eye, aspect);
   const scene = gpu.buffers.get("scene");
   if (scene && state.scene) {
     const data = new DataView(scene.bytes);
-    for (const field of state.scene.fields)
-      if (field.name in sceneValues) packField(data, field, Array.from(sceneValues[field.name]));
+    for (const field of state.scene.fields) {
+      const value = sceneValues[field.name];
+      if (value !== undefined) packField(data, field, typeof value === "number" ? value : Array.from(value));
+    }
     gpu.device.queue.writeBuffer(scene.buffer, 0, scene.bytes);
   }
   const hooks = state.hookBlock && gpu.buffers.get(state.hookBlock.name);
@@ -328,11 +358,58 @@ function frame(now) {
   });
   pass.setPipeline(gpu.pipeline);
   gpu.groups.forEach((group, g) => pass.setBindGroup(g, group));
-  pass.setVertexBuffer(0, gpu.mesh.vertices);
-  pass.setIndexBuffer(gpu.mesh.indices, "uint32");
-  pass.drawIndexed(gpu.mesh.count);
+  if (volume) {
+    pass.draw(3);
+  } else {
+    pass.setVertexBuffer(0, gpu.mesh.vertices);
+    pass.setIndexBuffer(gpu.mesh.indices, "uint32");
+    pass.drawIndexed(gpu.mesh.count);
+  }
   pass.end();
   gpu.device.queue.submit([encoder.finish()]);
+}
+
+const fieldOfView = 0.75;
+
+function surfaceScene(eye, aspect) {
+  const view = lookAt(eye, [0, 0, 0], [0, 1, 0]);
+  const modelToView = multiply(view, rotationY(state.spin));
+  return {
+    modelToClip: multiply(perspective(fieldOfView, aspect, 0.1, 20), modelToView),
+    modelToView,
+    lightDirection: [0.45, 0.65, 0.62, 0],
+    baseColor: [0.78, 0.78, 0.8, 1],
+    specular: [0.45, 0.45, 0.45, 40],
+  };
+}
+
+// The volume program builds its rays from the camera's axes, with right and up scaled to the
+// edges of the view. Spinning moves the light around the cloud instead of turning the cloud, so
+// the angle between the light and the eye, which is what a phase function answers to, keeps
+// changing.
+function volumeScene(eye, aspect) {
+  const length = Math.hypot(...eye);
+  const forward = eye.map((x) => -x / length);
+  const flat = Math.hypot(forward[2], forward[0]);
+  const right = [-forward[2] / flat, 0, forward[0] / flat];
+  const up = [
+    right[1] * forward[2] - right[2] * forward[1],
+    right[2] * forward[0] - right[0] * forward[2],
+    right[0] * forward[1] - right[1] * forward[0],
+  ];
+  const edge = Math.tan(fieldOfView / 2);
+  const around = state.spin + 0.9;
+  const height = 0.2;
+  return {
+    eye: [...eye, 1],
+    right: [...right.map((x) => x * edge * aspect), 0],
+    up: [...up.map((x) => x * edge), 0],
+    forward: [...forward, 0],
+    lightDirection: [Math.cos(height) * Math.sin(around), Math.sin(height), Math.cos(height) * Math.cos(around), 0],
+    viewport: [gpu.canvas.width, gpu.canvas.height],
+    extinction: 9,
+    anisotropy: state.anisotropy,
+  };
 }
 
 function backgroundColor() {
@@ -447,8 +524,22 @@ function note(text) {
 // ---------------------------------------------------------------------------------------------
 // Compiling
 
-function hookType(source) {
-  return source.match(/struct\s+(\w+)\s*:\s*[^{]*\bIShaderHooks\b/)?.[1] ?? null;
+// The struct that implements a hooks interface, and the program that interface belongs to. A
+// module that implements neither stays with the program in use.
+function hooksOf(source) {
+  for (const [program, { hooks }] of Object.entries(programs)) {
+    const type = source.match(new RegExp(`struct\\s+(\\w+)\\s*:\\s*[^{]*\\b${hooks}\\b`))?.[1];
+    if (type) return { program, type };
+  }
+  return { program: state.program, type: null };
+}
+
+function showProgram(program) {
+  state.program = program;
+  Object.assign(state, programs[program].view);
+  $("out-program").textContent = state.hosts[program];
+  for (const option of document.querySelectorAll("[data-program]")) option.hidden = option.dataset.program !== program;
+  $("spin-label").textContent = program === "volume" ? "Orbit the light" : "Spin";
 }
 
 function requestCompile() {
@@ -458,20 +549,21 @@ function requestCompile() {
     return;
   }
   const source = $("source").value;
-  const type = hookType(source);
-  const specializations = { ILightingModel: state.lighting };
-  if (type) specializations.IShaderHooks = type;
+  const { program, type } = hooksOf(source);
+  const specializations = program === "surface" ? { ILightingModel: state.lighting } : {};
+  if (type) specializations[programs[program].hooks] = type;
   state.busy = true;
+  state.pending = { program, type };
   setStatus("Compiling…", "busy");
   worker.postMessage({
     type: "compile",
     id: ++state.nextId,
     request: {
-      source: state.host,
+      source: state.hosts[program],
       entryPoints: ["vertexMain", "fragmentMain"],
       modules: type ? [source] : [],
       specializations,
-      hostOwned: ["scene", "shading"],
+      hostOwned: programs[program].hostOwned,
       label: "playground",
     },
   });
@@ -479,20 +571,22 @@ function requestCompile() {
 
 async function compiled(result) {
   state.busy = false;
-  const type = hookType($("source").value);
+  const { program, type } = state.pending;
+  const { hooks, defaults } = programs[program];
   if (!result.ok) {
     showOutputs(result, `Slang reported an error. The view keeps the last program that compiled.`);
     setStatus(`Compile failed after ${result.milliseconds.toFixed(0)} ms`, "error");
     selectTab("messages");
   } else {
-    let message = type ? "" : "No struct in the module implements IShaderHooks, so the program uses DefaultHooks.";
+    let message = type ? "" : `No struct in the module implements ${hooks}, so the program uses ${defaults}.`;
     let usable = true;
     if (gpu) {
-      const built = await buildPipeline(result);
+      const built = await buildPipeline(result, program);
       usable = built.ok;
       message = [message, built.message].filter(Boolean).join("\n\n");
     }
     if (usable) {
+      if (program !== state.program) showProgram(program);
       state.result = result;
       state.scene = result.bindings.find((b) => b.name === "scene") ?? null;
       state.hookBlock = result.schema.blocks.find((b) => b.name === "hookBlock") ?? null;
@@ -624,6 +718,10 @@ function wireView() {
     state.lighting = event.target.value;
     requestCompile();
   });
+  $("anisotropy").addEventListener("input", (event) => {
+    state.anisotropy = Number(event.target.value);
+    $("anisotropy-value").textContent = format(state.anisotropy);
+  });
   for (const tab of document.querySelectorAll("[role=tab]")) tab.addEventListener("click", () => selectTab(tab.dataset.tab));
 }
 
@@ -632,13 +730,13 @@ async function main() {
   wireView();
   selectTab("wgsl");
 
-  const [host, examples] = await Promise.all([
-    fetch("host.slang").then((r) => r.text()),
+  const [examples, ...hosts] = await Promise.all([
     fetch("examples/index.json").then((r) => r.json()),
+    ...Object.values(programs).map(({ file }) => fetch(file).then((r) => r.text())),
   ]);
-  state.host = host;
+  Object.keys(programs).forEach((program, i) => (state.hosts[program] = hosts[i]));
   state.examples = examples;
-  $("out-program").textContent = host;
+  showProgram(state.program);
 
   const list = $("examples");
   for (const example of examples) {

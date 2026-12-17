@@ -16,5 +16,13 @@
   { "file": "ripple.slang", "title": "Ripple", "hook": "normal",
     "values": { "hooks.depth": 0.3, "hooks.rings": 14 } },
   { "file": "grade.slang", "title": "Grade", "hook": "output",
-    "values": { "hooks.exposure": 0.3, "hooks.saturation": 1.4, "hooks.tint": [1.0, 0.92, 0.8] } }
+    "values": { "hooks.exposure": 0.3, "hooks.saturation": 1.4, "hooks.tint": [1.0, 0.92, 0.8] } },
+  { "file": "lobes.slang", "title": "Two lobes", "hook": "volume: scatter",
+    "values": { "hooks.back": 0.45, "hooks.share": 0.35 } },
+  { "file": "powder.slang", "title": "Powder", "hook": "volume: scatter",
+    "values": { "hooks.depth": 1.5, "hooks.amount": 0.6 } },
+  { "file": "orders.slang", "title": "Orders", "hook": "volume: scatter",
+    "values": { "hooks.direct": 1.0, "hooks.scattered": 0.3 } },
+  { "file": "section.slang", "title": "Section", "hook": "volume: clip and scatter",
+    "values": { "hooks.plane": 0.1, "hooks.glow": 1.5 } }
 ]

@@ -4,7 +4,7 @@
 module slangkit_volume;
 __exported import slangkit_attributes;
 
-public static const int kVolumeInterfaceVersion = 3;
+public static const int kVolumeInterfaceVersion = 4;
 
 public static const uint kBlendComposite        = 0u;
 public static const uint kBlendMaximumIntensity = 1u;
@@ -99,6 +99,19 @@ public struct VolumeSample
     public float  opacity    = 0.f;
 };
 
+public struct VolumeScatter
+{
+    public VolumeSample sample;
+    public uint   lightIndex     = 0u;
+    public float3 lightDirection = float3(0.f, 0.f, 1.f);
+    public float3 viewDirection  = float3(0.f, 0.f, 1.f);
+    public float  cosine         = -1.f;
+    public float  anisotropy     = 0.f;
+    public uint   order          = 0u;
+    public float  transmittance  = 1.f;
+    public float  phase          = 1.f;
+};
+
 public interface IVolumeSampler
 {
     associatedtype Cursor;
@@ -160,6 +173,12 @@ public interface IVolumeHooks
 
     float3 shade(float3 color, float3 texCoord, float3 gradient) { return color; }
 
+    // The same with the whole sample, which is what the march calls: `s` is the sample as the
+    // color() hook left it and `normal` the gradient to light it by. A renderer that needs more
+    // of the sample than shade() is handed, such as one that hands it to volumeScatter(),
+    // overrides this instead.
+    float3 shadeSample(VolumeSample s, float3 normal) { return shade(s.color, s.texCoord, normal); }
+
     uint isoValueCount() { return 0u; }
 
     float isoValue(uint i) { return 0.f; }
@@ -176,6 +195,8 @@ public interface IVolumeShaderHooks
     void opacity(inout VolumeSample s) {}
 
     void color(inout VolumeSample s) {}
+
+    void scatter(inout VolumeScatter s) {}
 
     void lit(inout VolumeSample s) {}
 
@@ -382,6 +403,35 @@ public float3 shadeLights(VolumeMaterial m, float3 color, LightSums sums)
     return m.ambient * sums.ambient + m.diffuse * sums.diffuse * color + m.specular * sums.specular;
 }
 
+public float henyeyGreenstein(float cosine, float anisotropy)
+{
+    float squared = anisotropy * anisotropy;
+    float spread  = max(1.f + squared - 2.f * anisotropy * cosine, 1.0e-6f);
+    return (1.f - squared) / (spread * sqrt(spread));
+}
+
+public VolumeScatter volumeScatter(VolumeSample s, uint lightIndex, float3 lightDirection,
+                                   float3 viewDirection, float anisotropy)
+{
+    VolumeScatter c  = VolumeScatter();
+    c.sample         = s;
+    c.lightIndex     = lightIndex;
+    c.lightDirection = lightDirection;
+    c.viewDirection  = viewDirection;
+    c.cosine         = -dot(lightDirection, viewDirection);
+    c.anisotropy     = anisotropy;
+    c.phase          = henyeyGreenstein(c.cosine, anisotropy);
+    return c;
+}
+
+public float scatterLight<U : IVolumeShaderHooks>(U user, inout VolumeScatter c)
+{
+    user.scatter(c);
+    c.phase         = max(c.phase, 0.f);
+    c.transmittance = clamp(c.transmittance, 0.f, 1.f);
+    return c.phase * c.transmittance;
+}
+
 public float3 centralDifferences<S : IVolumeSampler>(S sampler, S.Cursor c, float3 texCoord,
                                                      uint component)
 {
@@ -448,7 +498,7 @@ public float4 classifyAt<S : IVolumeSampler, T : ITransferFunction, H : IVolumeH
         }
         user.color(s);
         if (shades)
-            s.color = hooks.shade(s.color, s.texCoord, normal);
+            s.color = hooks.shadeSample(s, normal);
         user.lit(s);
     }
     return float4(s.color, opacity);
@@ -681,7 +731,7 @@ VolumeResult marchSamples<S : IVolumeSampler, T : ITransferFunction, M : IMacroc
                 float3 normal = m.normalFromOpacity
                     ? opacityGradient(sampler, tf, c, texCoord, component)
                     : gradient;
-                s.color = hooks.shade(s.color, texCoord, normal);
+                s.color = hooks.shadeSample(s, normal);
             }
             user.lit(s);
             float3 sampleColor = s.color;
