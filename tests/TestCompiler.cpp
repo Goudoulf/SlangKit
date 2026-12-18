@@ -3,6 +3,7 @@
 
 #include "SlangKitCompiler.h"
 #include "SlangKitReproducer.h"
+#include "SlangKitVersion.h"
 
 #include <algorithm>
 
@@ -788,6 +789,103 @@ void testLibrarySources()
   std::filesystem::remove_all(dir, ec);
 }
 
+// A compute shader around `body`, with `preamble` at module scope.
+std::string versionProbe(const std::string& preamble, const std::string& body)
+{
+  return preamble + R"(
+[vk::binding(0, 0)] RWStructuredBuffer<float> data;
+[shader("compute")] [numthreads(1, 1, 1)]
+void probe(uint3 id : SV_DispatchThreadID) { )" +
+    body + " }\n";
+}
+
+void testInterfaceVersions(slangkit::Compiler& compiler)
+{
+  using slangkit::Compiler;
+
+  // Every interface module declares a version and a revision, and a shader reads the same
+  // numbers the source holds.
+  const char* const interfaces[][2] = { { "slangkit_shading", "Shading" },
+    { "slangkit_hooks", "Hooks" }, { "slangkit_surface", "Surface" },
+    { "slangkit_volume", "Volume" }, { "slangkit_intersect", "Intersect" } };
+  std::string imports = "import slangkit_version;\n";
+  std::string asserts;
+  bool declared = true;
+  for (const auto& entry : interfaces)
+  {
+    const std::string source = Compiler::librarySource(entry[0]);
+    const std::string stem = std::string("k") + entry[1] + "Interface";
+    std::smatch version;
+    std::smatch revision;
+    const std::regex versionRe("public static const int " + stem + "Version = ([0-9]+);");
+    const std::regex revisionRe("public static const int " + stem + "Revision = ([0-9]+);");
+    if (!std::regex_search(source, version, versionRe) ||
+      !std::regex_search(source, revision, revisionRe))
+    {
+      declared = false;
+      continue;
+    }
+    imports += std::string("import ") + entry[0] + ";\n";
+    asserts += "static_assert(" + stem + "Version == " + version[1].str() + " && " + stem +
+      "Revision >= " + revision[1].str() + ", \"" + entry[0] + "\");\n";
+  }
+  check(declared, "each interface module declares a version and a revision");
+
+  const std::string release =
+    "static_assert(kSlangKitVersionMajor == " + std::to_string(SLANGKIT_VERSION_MAJOR) +
+    " && kSlangKitVersionMinor == " + std::to_string(SLANGKIT_VERSION_MINOR) +
+    " && kSlangKitVersionPatch == " + std::to_string(SLANGKIT_VERSION_PATCH) + ", \"release\");\n";
+  slangkit::Artifact same =
+    compiler.compileSource(versionProbe(imports, asserts + release + "data[0] = 1.f;"));
+  if (!same)
+    std::printf("%s", same.diagnostics.c_str());
+  check(static_cast<bool>(same),
+    "a shader reads the interface versions and the SlangKit version it is compiled with");
+
+  slangkit::Artifact newer = compiler.compileSource(versionProbe("import slangkit_volume;\n",
+    "static_assert(kVolumeInterfaceVersion == 0, \"written for volume interface 0\");"));
+  check(!newer && newer.diagnostics.find("written for volume interface 0") != std::string::npos,
+    "a shader written for another interface version stops with its own message");
+
+  // What COMPATIBILITY.md calls an addition must not stop existing code from compiling with the
+  // Slang that SlangKit pins, and what it calls a break must.
+  struct Case
+  {
+    const char* what;
+    const char* preamble;
+    const char* body;
+    bool compiles;
+  };
+  const Case cases[] = {
+    { "an interface method with a default leaves an existing implementation compiling",
+      "interface IHook { float base(float x); float added(float x) { return x; } }\n"
+      "struct Old : IHook { float base(float x) { return 2.f * x; } }\n",
+      "Old o; data[0] = o.base(1.f) + o.added(1.f);", true },
+    { "an interface method without a default stops an existing implementation",
+      "interface IHook { float base(float x); float added(float x); }\n"
+      "struct Old : IHook { float base(float x) { return 2.f * x; } }\n",
+      "Old o; data[0] = o.base(1.f);", false },
+    { "a field added at the end of a struct leaves code that names or lists fields compiling",
+      "struct Context { float a; float b; float added; }\n",
+      "Context n; n.a = 1.f; n.b = 2.f; Context l = { 1.f, 2.f }; Context c = Context(1.f, 2.f);"
+      " data[0] = n.a + l.b + c.a;",
+      true },
+    { "a parameter added with a default leaves an existing call compiling",
+      "float scale(float x, float added = 1.f) { return x * added; }\n", "data[0] = scale(2.f);",
+      true },
+    { "a function added to a module does not clash with a user's function of that name",
+      "import slangkit_volume;\nfloat henyeyGreenstein(float a, float b) { return a + b; }\n",
+      "data[0] = henyeyGreenstein(0.5f, 0.5f);", true },
+  };
+  for (const Case& c : cases)
+  {
+    slangkit::Artifact artifact = compiler.compileSource(versionProbe(c.preamble, c.body));
+    if (static_cast<bool>(artifact) != c.compiles)
+      std::printf("%s", artifact.diagnostics.c_str());
+    check(static_cast<bool>(artifact) == c.compiles, c.what);
+  }
+}
+
 void testCache()
 {
   const char* src = R"(
@@ -1165,6 +1263,7 @@ int main()
     testHooks(compiler);
     testHostHooks(compiler);
     testVolumeHooks(compiler);
+    testInterfaceVersions(compiler);
     testCache();
     testReproducer();
   }

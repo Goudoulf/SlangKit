@@ -4,7 +4,8 @@
 module slangkit_volume;
 __exported import slangkit_attributes;
 
-public static const int kVolumeInterfaceVersion = 4;
+public static const int kVolumeInterfaceVersion = 3;
+public static const int kVolumeInterfaceRevision = 1;
 
 public static const uint kBlendComposite        = 0u;
 public static const uint kBlendMaximumIntensity = 1u;

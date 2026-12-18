@@ -20,11 +20,13 @@ instructions; this page lists what a review should catch.
 - A change to an installed header that alters the layout or signature of
   anything exported must increment `SLANGKIT_ABI_VERSION` in
   `CMakeLists.txt`.
-- A change to a shared Slang interface or context struct that can break an
-  existing implementation, or change what it computes, must increment that
-  module's `k*InterfaceVersion`. Adding a method with a default
-  implementation does not have to, unless a renderer needs the constant to
-  require the addition.
+- A change to a shared Slang module that can break existing code, or change
+  what it computes, must increment that module's `k*InterfaceVersion` and set
+  its `k*InterfaceRevision` to 0. A change that only adds must increment the
+  revision. The table in COMPATIBILITY.md says which is which; when in doubt,
+  it is the version. Either way the `Module interfaces:` line under
+  `## Unreleased` in `CHANGELOG.md` changes with it, and the
+  `SlangKit.InterfaceVersions` test fails until it does.
 - Removed or renamed API, `skc` options, environment variables, schema fields
   and installed files need a line in `CHANGELOG.md`. If the author left it
   out, say what the line should be; a maintainer can add it.

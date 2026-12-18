@@ -6,7 +6,7 @@
 
 - [ ] No change a renderer could notice
 - [ ] C++ API or ABI changes (`SLANGKIT_ABI_VERSION` updated if exported layout or signatures change)
-- [ ] A shared Slang interface or context changes (`k*InterfaceVersion` updated if implementations can break)
+- [ ] A shared Slang module changes (`k*InterfaceVersion` updated if existing code can break, `k*InterfaceRevision` for an addition, and the `Module interfaces:` line in `CHANGELOG.md`)
 - [ ] `skc`, environment variables, the parameter schema or the install layout change
 - [ ] `CHANGELOG.md` updated, or left for a maintainer
 

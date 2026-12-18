@@ -15,6 +15,38 @@ target_compile_definitions(SlangKitTestParameters PRIVATE SLANGKIT_SOURCE_DIR="$
 target_link_options(SlangKitTestParameters PRIVATE ${_SLANGKIT_NODE_LINK_OPTIONS})
 add_test(NAME SlangKit.Parameters COMMAND SlangKitTestParameters)
 
+# The changelog records the interface version and revision of each shared module, and a release's
+# version number follows them: see "Shared Slang modules" in COMPATIBILITY.md.
+add_test(NAME SlangKit.InterfaceVersions
+  COMMAND "${CMAKE_COMMAND}" "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}" "-DVERSION=${PROJECT_VERSION}"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/CheckInterfaceVersions.cmake")
+
+# The check itself, on changelogs that follow the rules and on ones that do not. An empty
+# `regex` expects the check to pass.
+function(interface_versions_test name interfaces regex)
+  add_test(NAME SlangKit.InterfaceVersions.${name}
+    COMMAND "${CMAKE_COMMAND}" "-DINTERFACES=${interfaces}"
+      "-DCHANGELOG=${CMAKE_CURRENT_SOURCE_DIR}/data/changelog/${name}.md"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/CheckInterfaceVersions.cmake")
+  if(regex)
+    # CMake wraps the message wherever the length of the changelog's path puts the break.
+    string(REPLACE " " "[ \r\n]+" regex "${regex}")
+    set_tests_properties(SlangKit.InterfaceVersions.${name} PROPERTIES
+      PASS_REGULAR_EXPRESSION "${regex}")
+  endif()
+endfunction()
+set(_addition "shading 3.0, hooks 2.0, surface 2.0, volume 4.1, intersect 1.0")
+set(_break "shading 3.0, hooks 2.0, surface 2.0, volume 5.0, intersect 1.0")
+interface_versions_test(unreleased "${_break}" "")
+interface_versions_test(missing "${_break}" "has no line for the module interfaces")
+interface_versions_test(stale "${_addition}" "but the modules declare")
+interface_versions_test(addition_patch "${_addition}" "")
+interface_versions_test(break_patch "${_break}" "must be a new minor version")
+interface_versions_test(break_minor "${_break}" "")
+interface_versions_test(stable_addition_patch "${_addition}" "must be a new minor version")
+interface_versions_test(stable_break_minor "${_break}" "must be a new major version")
+interface_versions_test(stable_break_major "${_break}" "")
+
 if(TARGET skc)
   set(_data "${CMAKE_CURRENT_SOURCE_DIR}/data")
   string(REPLACE ";" "|" _emulator "${CMAKE_CROSSCOMPILING_EMULATOR}")

@@ -5,6 +5,7 @@ module slangkit_hooks;
 __exported import slangkit_attributes;
 
 public static const int kHooksInterfaceVersion = 2;
+public static const int kHooksInterfaceRevision = 0;
 
 public struct VertexContext
 {

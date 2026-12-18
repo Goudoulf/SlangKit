@@ -76,6 +76,7 @@ them to a directory for editors and other tools.
 | `slangkit_intersect` | `Ray`, `Hit`, `pixelToNdc()` and `unprojectRay()`, which builds a ray through a pixel from the near to the far plane; closest-hit `intersectSphere()`, `intersectCone()`, `intersectDisc()`, `intersectCappedCone()` and `intersectCurveSegment()` for ray-cast spheres, cylinders, cones and tubes |
 | `slangkit_attributes` | `[Range]` and `[Label]`, which reach the parameter schema without changing the shader |
 | `slangkit_core` | `PI`, Reinhard tone mapping and gamma helpers |
+| `slangkit_version` | `kSlangKitVersionMajor`, `kSlangKitVersionMinor` and `kSlangKitVersionPatch`, the SlangKit that compiles the shader |
 
 `IVolumeHooks` is the renderer's side of a volume march: what it hides, how it
 lights a sample and its isosurface values. `IVolumeShaderHooks` is the user's
@@ -140,10 +141,13 @@ default leaves the light unshadowed. The `shadow()` hook then runs on that
 context, before the lighting model sees the light, so a user's module can
 soften, tint by strength, or drop the shadows of the renderer.
 
-Each interface module exports a version constant (`kShadingInterfaceVersion`,
-`kHooksInterfaceVersion`, `kSurfaceInterfaceVersion`, `kVolumeInterfaceVersion`,
-`kIntersectInterfaceVersion`), incremented when a change can break an
-existing implementation or change what it computes.
+Each interface module exports two constants, such as
+`kVolumeInterfaceVersion` and `kVolumeInterfaceRevision`. The version is
+incremented when a change can break existing code or change what it computes,
+and the revision when a module only gains something. A shader requires the
+version it was written for and at least the revision it needs;
+[COMPATIBILITY.md](COMPATIBILITY.md) has the rules. `slangkit_version` exports
+the version of SlangKit itself, for a shader to report.
 
 The intersection functions take a ray with a unit direction and keep the
 closest hit: each one updates `Hit` only when it finds a hit nearer than both

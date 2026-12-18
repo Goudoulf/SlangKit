@@ -32,7 +32,7 @@ Every change that a renderer could notice is recorded in
 | C++ API | The installed headers, namespace `slangkit` | SlangKit version |
 | C++ ABI | Symbols marked `SLANGKIT_EXPORT` | `SLANGKIT_ABI_VERSION`, the library's `SOVERSION` |
 | CMake package | `find_package(SlangKit)`, target `SlangKit::SlangKit`, the `SLANGKIT_*` options | SlangKit version |
-| Shared Slang modules | Public declarations in `slangkit_*` | Each module's `k*InterfaceVersion` |
+| Shared Slang modules | Public declarations in `slangkit_*` | Each module's `k*InterfaceVersion` and `k*InterfaceRevision` |
 | `skc` | Options, exit codes, `--reflect`, `--reflect-json` and `--schema` output | SlangKit version |
 | Parameter schema and reflection | JSON from `parameterSchema()`, `reflectionJson()`, `skc --schema` and `skc --reflect-json` | SlangKit version |
 | Python package | The names exported by `slangkit`, `python -m slangkit`, and the SDK layout inside the wheel | SlangKit version |
@@ -59,35 +59,87 @@ library and build configuration.
 ## Shared Slang modules
 
 Materials, lighting models and hooks written against the shared interfaces
-are source that SlangKit compiles, so they have their own version constants:
-`kShadingInterfaceVersion`, `kHooksInterfaceVersion`,
-`kSurfaceInterfaceVersion`, `kVolumeInterfaceVersion` and
-`kIntersectInterfaceVersion`.
+are source that SlangKit compiles. A shader cannot ask CMake which SlangKit
+it has, and the modules change at different rates, so each interface module
+exports two constants of its own:
 
-A constant is incremented when a change can stop an existing implementation
-from compiling or change what it computes: a renamed or removed method, a
-changed context field, or a changed meaning such as the units of
-`LightSample.irradiance`. Adding a method with a default implementation, or a
-new function, stops nothing from compiling and does not have to increment it.
-It is incremented when a renderer needs to tell whether the addition is there:
-a renderer that calls `scatterLight()` to run the `scatter()` hook requires
-`kVolumeInterfaceVersion` 4.
+| Module | Version | Revision |
+| --- | --- | --- |
+| `slangkit_shading` | `kShadingInterfaceVersion` | `kShadingInterfaceRevision` |
+| `slangkit_hooks` | `kHooksInterfaceVersion` | `kHooksInterfaceRevision` |
+| `slangkit_surface` | `kSurfaceInterfaceVersion` | `kSurfaceInterfaceRevision` |
+| `slangkit_volume` | `kVolumeInterfaceVersion` | `kVolumeInterfaceRevision` |
+| `slangkit_intersect` | `kIntersectInterfaceVersion` | `kIntersectInterfaceRevision` |
 
-A renderer or a user module can check a constant at compile time. Slang
-accepts `static_assert` inside a function body:
+The **version** is incremented when a change can stop existing code from
+compiling or change what it computes. The **revision** is incremented when a
+module gains something that existing code cannot notice, and goes back to 0
+when the version is incremented.
+
+| Change to a module | Increment |
+| --- | --- |
+| A public declaration is removed or renamed | Version |
+| A signature changes, or a parameter is added without a default value | Version |
+| An interface gains a method without a default implementation | Version |
+| A field is removed, renamed, retyped or inserted before another | Version |
+| A field is added to a struct that a renderer lays out in a buffer | Version |
+| A meaning changes, such as the units of `LightSample.irradiance` | Version |
+| An interface gains a method with a default implementation | Revision |
+| A field is added at the end of a struct | Revision |
+| A parameter is added with a default value | Revision |
+| A function, type or constant is added | Revision |
+
+When it is unclear which row a change falls in, increment the version. A
+needless version costs a renderer one line; a break recorded as an addition
+reaches users as a shader that no longer compiles. `SlangKit.Compiler` tests
+the rows about interfaces, structs and parameters with the Slang that
+SlangKit pins.
+
+A renderer or a user module requires the version it was written for, and at
+least the revision that added what it uses. Slang accepts `static_assert`
+inside a function body:
 
 ```slang
-import slangkit_shading;
+import slangkit_volume;
 
-void requireShadingInterface()
+void requireVolumeInterface()
 {
-  static_assert(kShadingInterfaceVersion >= 3, "needs shading interface 3");
+  static_assert(kVolumeInterfaceVersion == 3 && kVolumeInterfaceRevision >= 1,
+    "written for slangkit_volume 3.1");
 }
 ```
 
-`>=` asks for what a version added and keeps compiling when a later one adds
-more. `==` also stops at a version that changes what an implementation
-computes, and at one that only adds.
+`scatterLight()` arrived in `slangkit_volume` 3.1, so a renderer that calls it
+asks for revision 1, and a renderer that does not asks for revision 0. Both
+stop at version 4, which is the point: something they rely on may have
+changed.
+
+### How a release's version follows the modules
+
+| Since the last release | Before 1.0 | From 1.0 on |
+| --- | --- | --- |
+| The version of any module went up | New minor version | New major version |
+| Only revisions went up | New patch version or higher | New minor version or higher |
+
+Each release's section of [CHANGELOG.md](CHANGELOG.md) starts with a line
+that records what its modules declare:
+
+```
+Module interfaces: shading 3.0, hooks 2.0, surface 2.0, volume 3.1, intersect 1.0.
+```
+
+That line turns "needs `slangkit_volume` 3.1" into "needs SlangKit 0.1.1 or
+newer". The `SlangKit.InterfaceVersions` test fails when the line of the
+newest section differs from the constants, when a version or revision goes
+down, and when a release's version number does not follow the table above.
+
+### The SlangKit version in a shader
+
+`slangkit_version` exports `kSlangKitVersionMajor`, `kSlangKitVersionMinor`
+and `kSlangKitVersionPatch`, the version of the SlangKit that compiles the
+shader. It is there to report, in a diagnostic or a debug view. To require
+something of a module, use that module's constants: they say what a shader
+can rely on, and they are right for a snapshot between two releases too.
 
 ## Slang
 

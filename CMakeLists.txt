@@ -209,13 +209,22 @@ set(_SLANG_FILES
   "${_SHADER_DIR}/slangkit_volume.slang"
   "${_SHADER_DIR}/slangkit_intersect.slang")
 
+# The module that tells a shader which SlangKit it is compiled with.
+set(_VERSION_MODULE "${CMAKE_CURRENT_BINARY_DIR}/shaders/slangkit_version.slang")
+configure_file(
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/slangkit_version.slang.in"
+  "${_VERSION_MODULE}"
+  @ONLY)
+
 add_custom_command(
   OUTPUT  "${_SOURCES_HDR}"
   COMMAND "${CMAKE_COMMAND}"
     -DSHADER_DIR=${_SHADER_DIR}
+    -DEXTRA_FILES=${_VERSION_MODULE}
     -DOUT_HEADER=${_SOURCES_HDR}
     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedShaders.cmake"
   DEPENDS ${_SLANG_FILES}
+          "${_VERSION_MODULE}"
           "${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedShaders.cmake"
   COMMENT "Embedding Slang shader sources into SlangKitSources.h"
   VERBATIM)
@@ -370,6 +379,7 @@ install(FILES
 install(DIRECTORY shaders/
   DESTINATION ${CMAKE_INSTALL_DATADIR}/SlangKit/shaders
   FILES_MATCHING PATTERN "*.slang")
+install(FILES "${_VERSION_MODULE}" DESTINATION ${CMAKE_INSTALL_DATADIR}/SlangKit/shaders)
 
 install(EXPORT SlangKitTargets
   FILE      SlangKitTargets.cmake

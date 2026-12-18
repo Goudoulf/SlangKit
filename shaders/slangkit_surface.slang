@@ -6,6 +6,7 @@ __exported import slangkit_shading;
 __exported import slangkit_hooks;
 
 public static const int kSurfaceInterfaceVersion = 2;
+public static const int kSurfaceInterfaceRevision = 0;
 
 public interface ISurfaceSource
 {

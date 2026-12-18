@@ -114,8 +114,9 @@ leave it for a maintainer:
 
 - the C++ API, or the layout or signature of anything exported
   (`SLANGKIT_ABI_VERSION` in `CMakeLists.txt`)
-- a shared Slang interface or context struct (the module's
-  `k*InterfaceVersion` constant)
+- a shared Slang module (its `k*InterfaceVersion` constant for a change that
+  can break existing code, its `k*InterfaceRevision` for an addition, and the
+  `Module interfaces:` line in `CHANGELOG.md`)
 - `skc` options, environment variables, the parameter schema, or the files
   an install produces
 - the pinned Slang release
