@@ -9,6 +9,8 @@ are in the Git history.
 
 ## Unreleased
 
+Module interfaces: shading 3.0, hooks 2.0, surface 2.0, volume 3.1, intersect 1.0.
+
 ### Added
 
 - `planBindings()` plans read-only storage buffers (`StructuredBuffer`) as
@@ -53,9 +55,20 @@ are in the Git history.
   `henyeyGreenstein()` is the default phase function.
   `marchVolume()` shades through `IVolumeHooks::shadeSample()`, which is
   handed the `VolumeSample` and by default calls `shade()` as before.
-  `kVolumeInterfaceVersion` is now 4, so a renderer that calls
+  `kVolumeInterfaceRevision` is now 1, so a renderer that calls
   `scatterLight()` can require a module that has it. Both additions have
-  defaults: existing modules and renderers compile and compute what they did.
+  defaults: existing modules and renderers compile and compute what they did,
+  and `kVolumeInterfaceVersion` stays 3.
+- Each interface module exports a revision next to its version, such as
+  `kVolumeInterfaceRevision`. The version now counts only changes that can
+  break existing code, and the revision counts additions. A shader requires
+  the version it was written for and at least the revision it needs.
+- `slangkit_version`, a module with the SlangKit version
+  (`kSlangKitVersionMajor`, `kSlangKitVersionMinor`, `kSlangKitVersionPatch`)
+  for a shader to report.
+- Each section of this file records the interface version and revision of
+  every module, and the `SlangKit.InterfaceVersions` test checks that line
+  and that a release's version number follows it.
 - The playground page has a second renderer, a volume ray caster, with
   examples for `IVolumeShaderHooks`.
 

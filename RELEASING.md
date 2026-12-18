@@ -32,12 +32,20 @@ gh attestation verify SlangKit-<version>-linux-x86_64.tar.gz --repo sankhesh/Sla
 ## Before tagging
 
 1. Decide the version from [COMPATIBILITY.md](COMPATIBILITY.md). Check
-   whether `SLANGKIT_ABI_VERSION` and the `k*InterfaceVersion` constants
-   reflect everything that changed since the last release.
+   whether `SLANGKIT_ABI_VERSION` and the `k*InterfaceVersion` and
+   `k*InterfaceRevision` constants reflect everything that changed since the
+   last release. Compare the `Module interfaces:` line under `## Unreleased`
+   in `CHANGELOG.md` with the one of the last release: a higher interface
+   version needs a new minor version before 1.0 and a new major version
+   after, and a higher revision needs at least a new patch version before
+   1.0 and a new minor version after.
 2. Set the version in `project()` in `CMakeLists.txt`.
 3. In `CHANGELOG.md`, rename `## Unreleased` to `## <version> - <date>` and
-   start a new, empty `## Unreleased` above it. The workflow takes the
-   release notes from that section and fails if it is missing.
+   start a new `## Unreleased` above it that holds only a copy of the
+   `Module interfaces:` line. The workflow takes the release notes from the
+   renamed section and fails if it is missing. The `SlangKit.InterfaceVersions`
+   test, which the workflow also runs before it builds anything, fails if the
+   version does not follow step 1.
 4. Merge those changes to `main` through a pull request, and wait for CI.
 
 ## Tagging

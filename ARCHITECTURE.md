@@ -85,19 +85,20 @@ implementation into VTK's process.
 
 ### Shared modules
 
-SlangKit embeds seven shared modules, available by import name in compiler
+SlangKit embeds eight shared modules, available by import name in compiler
 sessions. Their sources are also installed for editors and other tools.
 Renderers own complete programs, entry points and any precompiled artifacts.
 
-| Module | Responsibility | Version constant |
+| Module | Responsibility | Interface constants |
 | --- | --- | --- |
-| `slangkit_shading` | Samples, five stage interfaces, `Shading<M,L,N,O,V>` and default implementations | `kShadingInterfaceVersion = 3` |
-| `slangkit_hooks` | `IShaderHooks`, `VertexContext`, `FragmentContext`, `ShadowContext`, `DefaultHooks` and `HookBlock<H>` | `kHooksInterfaceVersion = 2` |
-| `slangkit_surface` | `ISurfaceSource` and the shared vertex and fragment shading sequence | `kSurfaceInterfaceVersion = 2` |
-| `slangkit_volume` | Volume sampler, transfer function, macrocell and hook interfaces, `IVolumeShaderHooks` for user modules, the single volume ray march, the phase function of scattered light and macrocell classification | `kVolumeInterfaceVersion = 4` |
-| `slangkit_intersect` | Rays from clip space and closest-hit intersection of spheres, cones, discs, capped cones and curve segments | `kIntersectInterfaceVersion = 1` |
+| `slangkit_shading` | Samples, five stage interfaces, `Shading<M,L,N,O,V>` and default implementations | `kShadingInterfaceVersion`, `kShadingInterfaceRevision` |
+| `slangkit_hooks` | `IShaderHooks`, `VertexContext`, `FragmentContext`, `ShadowContext`, `DefaultHooks` and `HookBlock<H>` | `kHooksInterfaceVersion`, `kHooksInterfaceRevision` |
+| `slangkit_surface` | `ISurfaceSource` and the shared vertex and fragment shading sequence | `kSurfaceInterfaceVersion`, `kSurfaceInterfaceRevision` |
+| `slangkit_volume` | Volume sampler, transfer function, macrocell and hook interfaces, `IVolumeShaderHooks` for user modules, the single volume ray march, the phase function of scattered light and macrocell classification | `kVolumeInterfaceVersion`, `kVolumeInterfaceRevision` |
+| `slangkit_intersect` | Rays from clip space and closest-hit intersection of spheres, cones, discs, capped cones and curve segments | `kIntersectInterfaceVersion`, `kIntersectInterfaceRevision` |
 | `slangkit_attributes` | `[Range]` and `[Label]` metadata for reflected fields | — |
 | `slangkit_core` | `PI`, tone mapping and gamma helpers | — |
+| `slangkit_version` | The version of SlangKit itself, generated from `CMakeLists.txt` | — |
 
 The stage interfaces replace complete operations:
 

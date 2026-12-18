@@ -41,6 +41,10 @@ jobs:
           version=$(sed -n 's/^ *VERSION \([0-9][0-9.]*\)$/\1/p' CMakeLists.txt | head -n 1)
           [ -n "$version" ] || { echo "::error::no version found in CMakeLists.txt"; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Check that the version follows the module interfaces
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: cmake -DSOURCE_DIR=. "-DVERSION=$VERSION" -P tests/CheckInterfaceVersions.cmake
       - name: Match the tag and the changelog to the version
         if: github.ref_type == 'tag'
         env:

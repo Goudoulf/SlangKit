@@ -4,6 +4,7 @@
 module slangkit_intersect;
 
 public static const int kIntersectInterfaceVersion = 1;
+public static const int kIntersectInterfaceRevision = 0;
 
 public static const uint kCapStart = 1u;
 public static const uint kCapEnd   = 2u;

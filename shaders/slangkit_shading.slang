@@ -6,6 +6,7 @@ import slangkit_core;
 __exported import slangkit_attributes;
 
 public static const int kShadingInterfaceVersion = 3;
+public static const int kShadingInterfaceRevision = 0;
 
 public struct HostMaterial
 {

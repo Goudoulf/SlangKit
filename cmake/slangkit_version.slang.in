@@ -1,0 +1,13 @@
+// Copyright 2026 Sankhesh Jhaveri
+// SPDX-License-Identifier: BSD-3-Clause
+
+// Generated from cmake/slangkit_version.slang.in with the version in CMakeLists.txt.
+
+module slangkit_version;
+
+/// The SlangKit release these modules belong to. A shader can report it or put it in a
+/// diagnostic. To require what a module declares, check that module's interface version and
+/// revision instead: those say what a shader can rely on, and this does not.
+public static const int kSlangKitVersionMajor = @SlangKit_VERSION_MAJOR@;
+public static const int kSlangKitVersionMinor = @SlangKit_VERSION_MINOR@;
+public static const int kSlangKitVersionPatch = @SlangKit_VERSION_PATCH@;
