@@ -25,6 +25,8 @@ Module interfaces: shading 3.0, hooks 2.0, surface 2.0, volume 3.1, intersect 1.
   that names the Slang release SlangKit was built with and its SHA-256 hash.
 - A release workflow that builds an archive for each platform, with
   checksums and build provenance.
+- The release workflow can keep the archives of one commit as a snapshot
+  release, `snapshot-<date>-<commit>`, for a renderer's CI to download.
 - `reflectionJson()` returns every reflected binding of an artifact as JSON.
 - `skc --target spirv` writes SPIR-V, `skc --reflect-json` writes the
   bindings as JSON, and `skc --version` prints the SlangKit and Slang

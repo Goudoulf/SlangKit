@@ -109,9 +109,27 @@ hashes in a pull request, run this workflow on that branch with a draft
 release and publish it, then add the hashes of its three archives to the
 same pull request.
 
+## Snapshots
+
+A renderer's CI needs a build that stays available and never changes, also
+between releases. Workflow artifacts expire, so the Release workflow can keep
+the archives of one commit as a snapshot.
+
+Run it from the Actions page on `main`, with **Create a draft snapshot
+release** ticked. It creates a draft prerelease named
+`snapshot-<date>-<commit>` that holds the same archives as a release, their
+`SHA256SUMS` and a provenance attestation. Publish that draft without marking
+it as the latest release; publishing creates the tag.
+
+A snapshot is not a release of SlangKit. The archives keep the version in
+`CMakeLists.txt`, so two snapshots can hold files of the same name with
+different contents. A renderer that downloads one should pin the snapshot's
+tag and the archive's hash from `SHA256SUMS`. Do not delete or replace a
+published snapshot that a renderer may still pin.
+
 ## Trying the workflow without releasing
 
 The workflow also runs on pull requests that change it or the CMake files,
-and from the Actions page with **Run workflow**. Those runs build and upload
-the same archives as workflow artifacts, but create no attestation and no
-release.
+and from the Actions page with **Run workflow**. Unless a snapshot is asked
+for, those runs build and upload the same archives as workflow artifacts, but
+create no attestation and no release.
