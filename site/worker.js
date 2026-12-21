@@ -1,4 +1,4 @@
-// Copyright 2026 Sankhesh Jhaveri
+// Copyright 2026 Kitware, Inc.
 // SPDX-License-Identifier: BSD-3-Clause
 
 // Runs the Slang compiler off the main thread, so typing and drawing stay smooth while a

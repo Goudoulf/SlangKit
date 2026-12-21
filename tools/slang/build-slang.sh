@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright 2026 Sankhesh Jhaveri
+# Copyright 2026 Kitware, Inc.
 # SPDX-License-Identifier: BSD-3-Clause
 #
 # Builds Slang from source for a configuration Slang does not publish, and lays the result out

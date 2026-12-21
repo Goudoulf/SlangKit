@@ -1,4 +1,4 @@
-# Copyright 2026 Sankhesh Jhaveri
+# Copyright 2026 Kitware, Inc.
 # SPDX-License-Identifier: BSD-3-Clause
 
 # Checks that CHANGELOG.md records the interface version and revision of each shared Slang

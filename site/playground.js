@@ -1,4 +1,4 @@
-// Copyright 2026 Sankhesh Jhaveri
+// Copyright 2026 Kitware, Inc.
 // SPDX-License-Identifier: BSD-3-Clause
 
 // The playground plays the part of two renderers. One owns host.slang and a mesh, and lets the

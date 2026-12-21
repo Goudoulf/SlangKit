@@ -1,4 +1,4 @@
-# Copyright 2026 Sankhesh Jhaveri
+# Copyright 2026 Kitware, Inc.
 # SPDX-License-Identifier: BSD-3-Clause
 
 set(SLANGKIT_FUZZ_SECONDS 30 CACHE STRING "How long each fuzzer runs as a test; 0 only replays the corpus")
