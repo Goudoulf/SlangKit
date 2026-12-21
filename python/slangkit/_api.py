@@ -1,4 +1,4 @@
-# Copyright 2026 Sankhesh Jhaveri
+# Copyright 2026 Kitware, Inc.
 # SPDX-License-Identifier: BSD-3-Clause
 
 """Compile, reflect and describe Slang programs by running ``skc``."""

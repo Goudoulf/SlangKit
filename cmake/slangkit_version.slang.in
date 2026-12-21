@@ -1,4 +1,4 @@
-// Copyright 2026 Sankhesh Jhaveri
+// Copyright 2026 Kitware, Inc.
 // SPDX-License-Identifier: BSD-3-Clause
 
 // Generated from cmake/slangkit_version.slang.in with the version in CMakeLists.txt.

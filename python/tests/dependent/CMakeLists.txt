@@ -1,4 +1,4 @@
-# Copyright 2026 Sankhesh Jhaveri
+# Copyright 2026 Kitware, Inc.
 # SPDX-License-Identifier: BSD-3-Clause
 
 # A shared library laid out the way another wheel would ship one: installed in its own package

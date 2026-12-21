@@ -1,4 +1,4 @@
-# Copyright 2026 Sankhesh Jhaveri
+# Copyright 2026 Kitware, Inc.
 # SPDX-License-Identifier: BSD-3-Clause
 
 # Writes an SPDX 2.3 document describing SlangKit and the Slang it was built with, and sets
@@ -28,7 +28,7 @@ else()
   set(_SBOM_PURL "pkg:github/${_SBOM_REPOSITORY}@v${PROJECT_VERSION}")
 endif()
 
-set(_SBOM_SUPPLIER "Person: Sankhesh Jhaveri")
+set(_SBOM_SUPPLIER "Organization: Kitware, Inc.")
 
 set(_SBOM_COPYRIGHT "NOASSERTION")
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE" _SBOM_COPYRIGHT_LINES REGEX "^Copyright")
