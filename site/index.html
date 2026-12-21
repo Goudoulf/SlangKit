@@ -65,7 +65,13 @@
                 <option value="torus">Torus</option>
               </select>
             </label>
-            <label data-program="volume" hidden>Anisotropy
+            <label data-program="volume" hidden>Data
+              <select id="dataset">
+                <option value="cloud">Cloud</option>
+                <option value="phantom">Head phantom</option>
+              </select>
+            </label>
+            <label data-program="volume" data-only="cloud" hidden>Anisotropy
               <input id="anisotropy" type="range" min="-0.9" max="0.9" step="0.01" value="0.7">
               <output id="anisotropy-value">0.70</output>
             </label>
@@ -109,9 +115,10 @@
           <h3>The renderer leaves typed holes</h3>
           <p>
             The program declares a type parameter for each interface a user may replace, and calls
-            its methods at fixed points. <code>IShaderHooks</code> has seven: <code>vertex</code>,
+            its methods at fixed points. <code>IShaderHooks</code> has eight: <code>vertex</code>,
             <code>position</code>, <code>clip</code>, <code>color</code>, <code>normal</code>,
-            <code>lit</code> and <code>output</code>, each with a default that does nothing.
+            <code>shadow</code>, <code>lit</code> and <code>output</code>, each with a default that
+            does nothing.
           </p>
           <pre><code>type_param H : IShaderHooks;
 [vk::binding(0, 2)] ConstantBuffer&lt;HookBlock&lt;H&gt;&gt; hookBlock;
@@ -158,12 +165,20 @@ hookBlock.hooks.lit(f);</code></pre>
         </li>
       </ol>
       <p class="aside">
-        The examples marked <em>volume</em> are for a second renderer on this page, which marches
-        a cloud with <code>marchVolume()</code> from <code>slangkit_volume</code>. Its interface
-        is <code>IVolumeShaderHooks</code>, and the page picks the renderer by the interface a
-        module implements. <code>scatter()</code> is the hook of the phase function. It runs for
-        each light on each sample, and may change how much of the light the sample turns toward
-        the eye and how much of it gets there.
+        The volume examples are for a second renderer on this page, which marches a volume with
+        <code>marchVolume()</code> from <code>slangkit_volume</code>. Its interface is
+        <code>IVolumeShaderHooks</code>, and the page picks the renderer by the interface a module
+        implements. It has two datasets. The cloud is lit by scattering: <code>scatter()</code> is
+        the hook of the phase function, which runs for each light on each sample and may change how
+        much of the light the sample turns toward the eye and how much of it gets there. The head
+        phantom is a scan-like field of tissue values, built from ellipsoids after Shepp and
+        Logan's phantom and lit by its gradient, for the medical examples.
+      </p>
+      <p class="aside">
+        The science and medicine examples combine hooks for the work those fields do: a field
+        evaluated on a surface through a diverging color map, uncertainty drawn as a dither,
+        an isosurface colored by a second variable, an x-ray look and focus and context for anatomy, and a radiologist's
+        window, tissue classes and a cutaway for a scan.
       </p>
       <p class="aside">
         SlangKit is shared by VTK's WebGPU backend and anari-webgpu. The shared Slang modules,

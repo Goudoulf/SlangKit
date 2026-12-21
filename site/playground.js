@@ -3,9 +3,9 @@
 
 // The playground plays the part of two renderers. One owns host.slang and a mesh, and lets the
 // user's module change the shading through the IShaderHooks insertion points. The other owns
-// volume.slang and a cloud, and does the same through IVolumeShaderHooks. The module says which
-// one it is for by the interface it implements. Every layout the page binds and every control it
-// draws comes from SlangKit's reflection.
+// volume.slang, a cloud and a head phantom, and does the same through IVolumeShaderHooks. The
+// module says which one it is for by the interface it implements. Every layout the page binds and
+// every control it draws comes from SlangKit's reflection.
 
 const $ = (id) => document.getElementById(id);
 
@@ -34,6 +34,7 @@ const state = {
   example: null,
   lighting: "PhongLighting",
   geometry: "sphere",
+  dataset: "cloud",
   anisotropy: 0.7,
   values: {},
   result: null,
@@ -380,6 +381,7 @@ function surfaceScene(eye, aspect) {
     lightDirection: [0.45, 0.65, 0.62, 0],
     baseColor: [0.78, 0.78, 0.8, 1],
     specular: [0.45, 0.45, 0.45, 40],
+    viewport: [gpu.canvas.width, gpu.canvas.height],
   };
 }
 
@@ -409,7 +411,21 @@ function volumeScene(eye, aspect) {
     viewport: [gpu.canvas.width, gpu.canvas.height],
     extinction: 9,
     anisotropy: state.anisotropy,
+    dataset: state.dataset === "phantom" ? 1 : 0,
   };
+}
+
+function setDataset(dataset) {
+  state.dataset = dataset;
+  $("dataset").value = dataset;
+  showOptions();
+}
+
+// The view options of the renderer in use, and of its dataset where an option is for one only.
+function showOptions() {
+  for (const option of document.querySelectorAll("[data-program]"))
+    option.hidden =
+      option.dataset.program !== state.program || (option.dataset.only && option.dataset.only !== state.dataset);
 }
 
 function backgroundColor() {
@@ -538,7 +554,7 @@ function showProgram(program) {
   state.program = program;
   Object.assign(state, programs[program].view);
   $("out-program").textContent = state.hosts[program];
-  for (const option of document.querySelectorAll("[data-program]")) option.hidden = option.dataset.program !== program;
+  showOptions();
   $("spin-label").textContent = program === "volume" ? "Orbit the light" : "Spin";
 }
 
@@ -661,6 +677,8 @@ async function fetchWithProgress(url, report) {
 async function loadExample(example) {
   state.example = example;
   state.values = {};
+  // A volume example names the dataset it is for; the rest use the cloud.
+  setDataset(example.data ?? "cloud");
   $("source").value = await (await fetch(`examples/${example.file}`)).text();
   for (const button of document.querySelectorAll(".example"))
     button.setAttribute("aria-pressed", button.dataset.file === example.file);
@@ -718,6 +736,7 @@ function wireView() {
     state.lighting = event.target.value;
     requestCompile();
   });
+  $("dataset").addEventListener("change", (event) => setDataset(event.target.value));
   $("anisotropy").addEventListener("input", (event) => {
     state.anisotropy = Number(event.target.value);
     $("anisotropy-value").textContent = format(state.anisotropy);
@@ -739,14 +758,30 @@ async function main() {
   showProgram(state.program);
 
   const list = $("examples");
+  const groups = new Map();
   for (const example of examples) {
+    const name = example.group ?? "Examples";
+    if (!groups.has(name)) {
+      const group = document.createElement("div");
+      group.className = "example-group";
+      group.setAttribute("role", "group");
+      const heading = document.createElement("h3");
+      heading.textContent = name;
+      heading.id = `examples-${name.toLowerCase().replace(/\W+/g, "-")}`;
+      group.setAttribute("aria-labelledby", heading.id);
+      const buttons = document.createElement("div");
+      buttons.className = "example-buttons";
+      group.append(heading, buttons);
+      list.append(group);
+      groups.set(name, buttons);
+    }
     const button = document.createElement("button");
     button.type = "button";
     button.className = "example";
     button.dataset.file = example.file;
     button.innerHTML = `<span>${example.title}</span><small>${example.hook}</small>`;
     button.addEventListener("click", () => loadExample(example));
-    list.append(button);
+    groups.get(name).append(button);
   }
 
   try {

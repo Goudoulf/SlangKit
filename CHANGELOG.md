@@ -73,6 +73,12 @@ Module interfaces: shading 3.0, hooks 2.0, surface 2.0, volume 3.1, intersect 1.
   and that a release's version number follows it.
 - The playground page has a second renderer, a volume ray caster, with
   examples for `IVolumeShaderHooks`.
+- The playground has an example for every surface and volume hook, and
+  examples for science (a field on a surface, uncertainty, an isosurface
+  colored by height) and medicine (an x-ray look, focus and context, and a
+  window, tissue classes and a cutaway on a head phantom). Its volume
+  renderer has the phantom as a second dataset, and its surface renderer
+  fills the fragment's model position, model-to-clip transform and viewport.
 
 ### Changed
 

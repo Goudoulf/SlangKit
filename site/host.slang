@@ -1,4 +1,4 @@
-// The renderer's program. It owns the scene and the pipeline, and leaves seven
+// The renderer's program. It owns the scene and the pipeline, and leaves eight
 // places for a user's module to change what is drawn: the IShaderHooks methods.
 // The lighting model is an interface too, chosen by name at compile time.
 
@@ -24,6 +24,7 @@ struct Scene
     float4   lightDirection;
     float4   baseColor;
     float4   specular;
+    float2   viewport;
 };
 
 [vk::binding(0, 0)] ConstantBuffer<Scene> scene;
@@ -34,6 +35,7 @@ struct VertexOutput
 {
     float4 position   : SV_Position;
     float3 positionVC : POSITIONVC;
+    float3 positionMC : POSITIONMC;
     float3 normalVC   : NORMALVC;
     float2 uv         : UV;
 };
@@ -78,6 +80,7 @@ VertexOutput vertexMain(float3 position : POSITION, float3 normal : NORMAL, floa
     VertexOutput o;
     o.position   = projectVertex(hookBlock.hooks, c, mul(scene.modelToClip, float4(v.position, 1.f)));
     o.positionVC = mul(scene.modelToView, float4(v.position, 1.f)).xyz;
+    o.positionMC = v.position;
     o.normalVC   = mul(scene.modelToView, float4(v.normal, 0.f)).xyz;
     o.uv         = v.uv;
     return o;
@@ -93,6 +96,9 @@ float4 fragmentMain(VertexOutput input, bool frontFacing : SV_IsFrontFace) : SV_
     f.uv          = input.uv;
     f.fragCoord   = input.position;
     f.frontFacing = frontFacing;
+    f.positionMC  = input.positionMC;
+    f.modelToClip = scene.modelToClip;
+    f.viewport    = scene.viewport;
     if (!shadeSurface(shading, hookBlock.hooks, source, f))
         discard;
     return f.color;
