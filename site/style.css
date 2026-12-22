@@ -120,7 +120,16 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 24px; }
 .pane h2 { font-size: 1rem; margin: 0; }
 .hint { color: var(--muted); font-size: 0.8rem; }
 
-.examples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.examples { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.example-group h3 {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.example-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .example {
   display: inline-flex;
   flex-direction: column;
