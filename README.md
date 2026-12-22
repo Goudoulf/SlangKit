@@ -69,7 +69,7 @@ them to a directory for editors and other tools.
 
 | Module | Contents |
 | --- | --- |
-| `slangkit_shading` | `IMaterial`, `ILightingModel`, `INormalModifier`, `ISurfaceOutput`, `IVertexModifier`, their sample structs, and defaults: `HostDrivenMaterial`, `PhongLighting`, `LambertLighting`, `CookTorranceLighting`, `GeometricNormal`, `StandardOutput`, `IdentityVertex` |
+| `slangkit_shading` | `IMaterial`, `ILightingModel`, `INormalModifier`, `ISurfaceOutput`, `IVertexModifier`, their sample structs, and defaults: `HostDrivenMaterial`, `HostDrivenLighting`, `PhongLighting`, `LambertLighting`, `CookTorranceLighting`, `GeometricNormal`, `StandardOutput`, `IdentityVertex` |
 | `slangkit_hooks` | `IShaderHooks` (`vertex`, `position`, `clip`, `color`, `normal`, `shadow`, `lit`, `output`, each a no-op unless overridden), `VertexContext`, `FragmentContext`, `ShadowContext`, `DefaultHooks`, `HookBlock<H>` |
 | `slangkit_surface` | `ISurfaceSource` and the shading sequence both renderers share: `shadeVertex()`, `shadeSurface()` |
 | `slangkit_volume` | `IVolumeSampler`, `ITransferFunction`, `IMacrocells`, `IVolumeHooks` and `marchVolume()`, a single volume ray march with every blend mode, empty-space skipping and intensity projection pruning; `IVolumeShaderHooks` (`clip`, `opacity`, `color`, `scatter`, `lit`, `output`, each a no-op unless overridden), `VolumeSample`, `VolumeScatter`, `DefaultVolumeShaderHooks` and `VolumeHookBlock<H>`, with which a user's module changes the samples of the march; `henyeyGreenstein()`, `volumeScatter()` and `scatterLight()` for the light a sample scatters toward the eye; plus ray setup, opacity correction, VTK's volume lighting and `classifyCell()` for macrocell classification |

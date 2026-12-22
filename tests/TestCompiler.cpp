@@ -886,6 +886,25 @@ void testInterfaceVersions(slangkit::Compiler& compiler)
   }
 }
 
+void testShadingDefaults(slangkit::Compiler& compiler)
+{
+  const char* host = R"(
+public struct RendererLighting : ILightingModel {
+  public float3 direct(MaterialSample m, SurfaceSample s, LightSample l) { return float3(0.f); }
+  public float3 ambient(MaterialSample m, SurfaceSample s, float3 a) { return float3(0.f); }
+  public float3 resolve(float3 r, MaterialSample m) { return r; }
+  public override bool isHostDriven() { return true; }
+};
+)";
+  slangkit::Artifact r =
+    compiler.compileSource(versionProbe(std::string("import slangkit_shading;\n") + host,
+      "data[0] = HostDrivenMaterial().isHostDriven() && HostDrivenLighting().isHostDriven() && "
+      "RendererLighting().isHostDriven() && !PhongLighting().isHostDriven() ? 1.f : 0.f;"));
+  if (!r)
+    std::printf("%s", r.diagnostics.c_str());
+  check(static_cast<bool>(r), "isHostDriven() has defaults a type can override");
+}
+
 void testCache()
 {
   const char* src = R"(
@@ -1377,6 +1396,7 @@ int main()
     testHostHooks(compiler);
     testVolumeHooks(compiler);
     testInterfaceVersions(compiler);
+    testShadingDefaults(compiler);
     testCache();
     testReproducer();
   }
